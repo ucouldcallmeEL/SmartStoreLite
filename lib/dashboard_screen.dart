@@ -1,0 +1,94 @@
+import 'package:flutter/material.dart';
+
+import 'app_theme.dart';
+
+
+enum DashboardSyncStatus{
+  online('Online', Icons.cloud_done_outlined),
+  offline('Offline', Icons.cloud_off_outlined),
+  changesWaiting('Changes waiting', Icons.cloud_upload_outlined);
+
+  const DashboardSyncStatus(this.label, this.icon);
+
+  final String label;
+  final IconData icon;
+
+}
+
+
+class DashboardScreen extends StatelessWidget{
+  const DashboardScreen({
+    super.key,
+    required this.stockValue,
+    required this.lowStockCount,
+    required this.todaysMovementCount,
+    required this.syncStatus,
+  });
+
+  final String stockValue;
+  final int lowStockCount;
+  final int todaysMovementCount;
+  final DashboardSyncStatus syncStatus;
+
+  @override
+  Widget build(BuildContext context){
+    final gap = Theme.of(context).extension<AppSpacing>()!.gap;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Dashboard')),
+      body: SafeArea(
+        child: ListView(
+          padding: EdgeInsets.all(gap),
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Chip(
+                avatar: Icon(syncStatus.icon),
+                label: Text(syncStatus.label),
+              ),
+            ),
+            SizedBox(height: gap),
+            _StockSummaryCard(label: 'Total stock value', value: stockValue),
+            SizedBox(height: gap),
+            _StockSummaryCard(
+              label: 'Low-stock products',
+              value: lowStockCount.toString(),
+            ),
+            SizedBox(height: gap),
+            _StockSummaryCard(
+              label: "Today's movements",
+              value: todaysMovementCount.toString(),
+            )
+          ],
+        )
+      )
+    );
+  }
+}
+
+class _StockSummaryCard extends StatelessWidget{
+  const _StockSummaryCard({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final gap = theme.extension<AppSpacing>()!.gap;
+
+    return Card(
+      child: Padding(
+        padding: EdgeInsets.all(gap),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: theme.textTheme.titleMedium),
+            Text(value, style: theme.textTheme.headlineSmall),
+          ],
+        ),
+      ),
+    );
+  }
+}
