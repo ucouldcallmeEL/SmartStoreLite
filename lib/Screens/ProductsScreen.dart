@@ -28,12 +28,19 @@ class _ProductsscreenState extends State<Productsscreen> {
   void initState() {
     super.initState();
     _filteredProducts = Products.products;
+    _filteredProducts.sort(
+      (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+    );
   }
 
   void _toggleShowSearchBar() {
     setState(() {
       _showSearchBar = !_showSearchBar;
     });
+    if (!_showSearchBar) {
+      _searchQuery = '';
+      _filterProducts();
+    }
   }
 
   Future<void> _openFilterAndSort() async {

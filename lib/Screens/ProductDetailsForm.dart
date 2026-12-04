@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:smart_store_lite/resources/Product.dart';
 import 'package:smart_store_lite/theme/app_spacing.dart';
+import 'package:smart_store_lite/theme/app_theme.dart';
 
 class ProductDetailsForm extends StatefulWidget {
   final Product product;
@@ -26,6 +27,8 @@ class _ProductDetailsFormState extends State<ProductDetailsForm> {
   final _barcodeController = TextEditingController();
   final _priceController = TextEditingController();
   Map<String, TextEditingController> _stockControllers = {};
+
+  bool _isEditing = false;
 
   @override
   void initState() {
@@ -77,6 +80,9 @@ class _ProductDetailsFormState extends State<ProductDetailsForm> {
       },
     );
     widget.onSave(updatedProduct);
+    setState(() {
+      _isEditing = false;
+    });
   }
 
   @override
@@ -97,61 +103,152 @@ class _ProductDetailsFormState extends State<ProductDetailsForm> {
 
   @override
   Widget build(BuildContext context) {
-    return Form(
-      key: _formKey,
-      child: ListView(
-        padding: EdgeInsets.all(
-          Theme.of(context).extension<AppSpacing>()!.medium,
+    Product product = widget.product;
+    return Column(
+      children: [
+        SizedBox(
+          height: 150,
+          child: product.imageURL.isNotEmpty
+              ? Image.network(product.imageURL, fit: BoxFit.contain)
+              : Icon(Icons.image_not_supported_outlined),
         ),
-        children: [
-          TextFormField(
-            controller: _nameController,
-            decoration: InputDecoration(label: Text('Name')),
-            validator: (value) => Validators.validateName(value),
-          ),
-          TextFormField(
-            controller: _brandController,
-            decoration: InputDecoration(label: Text('Brand')),
-          ),
-          TextFormField(
-            controller: _categoryController,
-            decoration: InputDecoration(label: Text('Category')),
-            validator: (value) => Validators.validateCategory(value),
-          ),
-          TextFormField(
-            controller: _barcodeController,
-            decoration: InputDecoration(label: Text('Barcode')),
-            validator: (value) => Validators.validateBarcode(value),
-          ),
-          TextFormField(
-            controller: _imageUrlController,
-            decoration: InputDecoration(label: Text('Image URL')),
-          ),
-          TextFormField(
-            controller: _priceController,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Price'),
-            validator: (value) => Validators.validatePrice(value),
-          ),
-          const SizedBox(height: 16),
-          const Text('Stock by location'),
-          for (final entry in _stockControllers.entries)
-            TextFormField(
-              controller: entry.value,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: entry.key),
-              validator: (value) {
-                final quantity = int.tryParse(value?.trim() ?? '');
-                if (quantity == null || quantity < 0) {
-                  return 'Enter a whole number of 0 or more';
-                }
-                return null;
-              },
-            ),
-          const SizedBox(height: 24),
-          ElevatedButton(onPressed: _save, child: const Text('Save')),
-        ],
-      ),
+        Expanded(
+          child: _isEditing
+              ? Form(
+                  key: _formKey,
+                  child: ListView(
+                    padding: EdgeInsets.all(
+                      Theme.of(context).extension<AppSpacing>()!.medium,
+                    ),
+
+                    children: [
+                      TextFormField(
+                        controller: _nameController,
+                        decoration: InputDecoration(label: Text('Name')),
+                        validator: (value) => Validators.validateName(value),
+                      ),
+                      TextFormField(
+                        controller: _brandController,
+                        decoration: InputDecoration(label: Text('Brand')),
+                      ),
+                      TextFormField(
+                        controller: _categoryController,
+                        decoration: InputDecoration(label: Text('Category')),
+                        validator: (value) =>
+                            Validators.validateCategory(value),
+                      ),
+                      TextFormField(
+                        controller: _barcodeController,
+                        decoration: InputDecoration(label: Text('Barcode')),
+                        validator: (value) => Validators.validateBarcode(value),
+                      ),
+                      TextFormField(
+                        controller: _imageUrlController,
+                        decoration: InputDecoration(label: Text('Image URL')),
+                      ),
+                      TextFormField(
+                        controller: _priceController,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: const InputDecoration(labelText: 'Price'),
+                        validator: (value) => Validators.validatePrice(value),
+                      ),
+                      SizedBox(
+                        height: Theme.of(
+                          context,
+                        ).extension<AppSpacing>()!.medium,
+                      ),
+                      Text(
+                        'Stock by location',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      for (final entry in _stockControllers.entries)
+                        TextFormField(
+                          controller: entry.value,
+                          keyboardType: TextInputType.number,
+                          decoration: InputDecoration(labelText: entry.key),
+                          validator: (value) {
+                            final quantity = int.tryParse(value?.trim() ?? '');
+                            if (quantity == null || quantity < 0) {
+                              return 'Enter a whole number of 0 or more';
+                            }
+                            return null;
+                          },
+                        ),
+                      SizedBox(
+                        height: Theme.of(
+                          context,
+                        ).extension<AppSpacing>()!.medium,
+                      ),
+
+                      ElevatedButton(onPressed: _save, child: Text('Save')),
+                      TextButton(
+                        onPressed: () {
+                          setState(() {
+                            _isEditing = false;
+                          });
+                          _loadProduct();
+                        },
+                        child: const Text('Cancel'),
+                      ),
+                    ],
+                  ),
+                )
+              : ListView(
+                  padding: EdgeInsets.all(
+                    Theme.of(context).extension<AppSpacing>()!.small,
+                  ),
+                  children: [
+                    Text(
+                      'Name:',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    Text(product.name),
+                    Text(
+                      'Brand:',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    Text(product.brand),
+                    Text(
+                      'Category:',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    Text(product.category),
+                    Text(
+                      'Barcode:',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    Text(product.barcode),
+                    Text(
+                      'Price:',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    Text(product.price.toString()),
+                    SizedBox(
+                      height: Theme.of(context).extension<AppSpacing>()!.medium,
+                    ),
+                    Text(
+                      'Stock by location',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    for (var entry in product.stock.entries)
+                      Text('${entry.key} : ${entry.value}'),
+                    SizedBox(
+                      height: Theme.of(context).extension<AppSpacing>()!.medium,
+                    ),
+                    ElevatedButton(
+                      onPressed: () {
+                        setState(() {
+                          _isEditing = true;
+                        });
+                      },
+                      child: Text('Edit'),
+                    ),
+                  ],
+                ),
+        ),
+      ],
     );
   }
 }
