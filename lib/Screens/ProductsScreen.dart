@@ -1,0 +1,192 @@
+import 'package:flutter/material.dart';
+import 'package:smart_store_lite/Screens/FilterAndSortScreen.dart';
+import 'package:smart_store_lite/Screens/ProductDetailsForm.dart';
+import 'package:smart_store_lite/Screens/ProductDetailsScreen.dart';
+import 'package:smart_store_lite/resources/Product.dart';
+import 'package:smart_store_lite/resources/Products.dart';
+
+class Productsscreen extends StatefulWidget {
+  const Productsscreen({super.key});
+
+  @override
+  State<Productsscreen> createState() => _ProductsscreenState();
+}
+
+class _ProductsscreenState extends State<Productsscreen> {
+  bool _showSearchBar = false;
+  // final TextEditingController _searchBarController = TextEditingController();
+  // final _searchBarKey = GlobalKey<EditableTextState>();
+  String _searchQuery = '';
+  String? _selectedCategory;
+  String? _selectedLocation;
+  ProductSort _selectedSort = ProductSort.nameAscending;
+  Product? _selectedProduct;
+  List<Product> _filteredProducts = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _filteredProducts = Products.products;
+  }
+
+  void _toggleShowSearchBar() {
+    setState(() {
+      _showSearchBar = !_showSearchBar;
+    });
+  }
+
+  Future<void> _openFilterAndSort() async {
+    final selection = await showModalBottomSheet<FilterOptions>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => FilterAndSortScreen(
+        initialSelection: FilterOptions(
+          category: _selectedCategory,
+          location: _selectedLocation,
+          sort: _selectedSort,
+        ),
+      ),
+    );
+
+    if (!mounted || selection == null) return;
+
+    _selectedCategory = selection.category;
+    _selectedLocation = selection.location;
+    _selectedSort = selection.sort;
+    _filterProducts();
+  }
+
+  void _filterProducts() {
+    List<Product> result = [];
+    for (var p in Products.products) {
+      final nameMatch =
+          _searchQuery.isEmpty ||
+          p.name.toLowerCase().contains(_searchQuery.toLowerCase());
+      final locationMatch =
+          _selectedLocation == null || p.stock.containsKey(_selectedLocation);
+      final categoryMatch =
+          _selectedCategory == null || p.category == _selectedCategory;
+      if (nameMatch && locationMatch && categoryMatch) result.add(p);
+    }
+
+    switch (_selectedSort) {
+      case ProductSort.nameAscending:
+        result.sort(
+          (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+        );
+      case ProductSort.priceLowToHigh:
+        result.sort((a, b) => a.price.compareTo(b.price));
+      case ProductSort.priceHighToLow:
+        result.sort((a, b) => b.price.compareTo(a.price));
+    }
+    setState(() {
+      _filteredProducts = result;
+    });
+  }
+
+  void _openProduct(Product product, bool wideLayout) {
+    if (wideLayout) {
+      setState(() => _selectedProduct = product);
+      return;
+    }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ProductDetailsScreen(
+          product: product,
+          onSave: (updatedProduct) => _updateProduct(product, updatedProduct),
+        ),
+      ),
+    );
+  }
+
+  void _updateProduct(Product oldProduct, Product updatedProduct) {
+    final index = Products.products.indexOf(oldProduct);
+    if (index == -1) return;
+
+    Products.products[index] = updatedProduct;
+    _selectedProduct = updatedProduct;
+    _filterProducts();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isWide = MediaQuery.sizeOf(context).width >= 600;
+
+    Widget products = _filteredProducts.isEmpty
+        ? const Center(child: Text('No products found'))
+        : ListView.builder(
+            itemCount: _filteredProducts.length,
+            itemBuilder: (context, index) {
+              final p = _filteredProducts[index];
+              final quantity = _selectedLocation == null
+                  ? p.stock.values.fold<int>(0, (total, q) => total + q)
+                  : p.stock[_selectedLocation];
+              return ListTile(
+                leading: p.imageURL.isNotEmpty
+                    ? Image.network(p.imageURL)
+                    : Icon(Icons.image_not_supported_outlined),
+                title: Text(p.name),
+                subtitle: Text(
+                  'Brand: ${p.brand}, Category: ${p.category}, Quantity: $quantity',
+                ),
+                trailing: Icon(Icons.arrow_forward_ios),
+                onTap: () => _openProduct(p, isWide),
+              );
+            },
+          );
+
+    return Scaffold(
+      appBar: AppBar(
+        centerTitle: _showSearchBar,
+        title: _showSearchBar
+            ? TextField(
+                // key: _searchBarKey,
+                // controller: _searchBarController,
+                decoration: InputDecoration(
+                  hintText: "Search products",
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(20)),
+                  ),
+                  isDense: true,
+                ),
+                onSubmitted: (value) {
+                  _searchQuery = value;
+                  _filterProducts();
+                },
+              )
+            : Text("All Products"),
+        actions: [
+          IconButton(
+            onPressed: () => _toggleShowSearchBar(),
+            icon: _showSearchBar ? Icon(Icons.close) : Icon(Icons.search),
+          ),
+        ],
+        elevation: 10.0,
+      ),
+      floatingActionButton: ElevatedButton(
+        onPressed: () => _openFilterAndSort(),
+        child: Text("Filter | Sort"),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      body: isWide
+          ? Row(
+              spacing: 10.0,
+              children: [
+                Expanded(child: products),
+                Expanded(
+                  child: _selectedProduct == null
+                      ? const Center(child: Text('Select a product'))
+                      : ProductDetailsForm(
+                          product: _selectedProduct!,
+                          onSave: (updatedProduct) =>
+                              _updateProduct(_selectedProduct!, updatedProduct),
+                        ),
+                ),
+              ],
+            )
+          : products,
+    );
+  }
+}

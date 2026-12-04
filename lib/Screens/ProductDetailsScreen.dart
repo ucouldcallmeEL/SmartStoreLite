@@ -1,0 +1,29 @@
+import 'package:flutter/material.dart';
+import 'package:smart_store_lite/Screens/ProductDetailsForm.dart';
+import 'package:smart_store_lite/resources/Product.dart';
+
+class ProductDetailsScreen extends StatelessWidget {
+  final Product product;
+  final void Function(Product) onSave;
+
+  const ProductDetailsScreen({
+    super.key,
+    required this.product,
+    required this.onSave,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(product.name)),
+      body: ProductDetailsForm(
+        key: ValueKey(product.barcode),
+        product: product,
+        onSave: (updatedProduct) {
+          onSave(updatedProduct);
+          Navigator.pop(context);
+        },
+      ),
+    );
+  }
+}
