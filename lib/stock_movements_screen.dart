@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'app_theme.dart';
+import 'package:smart_store_lite/theme/app_spacing.dart';
 import 'stock_movement_validators.dart';
 
 enum StockMovementType {
@@ -140,7 +140,7 @@ class _StockMovementsScreenState extends State<StockMovementsScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final gap = theme.extension<AppSpacing>()!.gap;
+    final gap = theme.extension<AppSpacing>()!.medium;
     final history = _movements.where(
       (movement) => movement.product == _product,
     );
