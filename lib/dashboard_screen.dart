@@ -31,7 +31,7 @@ class DashboardScreen extends StatelessWidget{
   final DashboardSyncStatus syncStatus;
 
   @override
-  Widget build(BuildContext context){
+  Widget build(BuildContext context) {
     final gap = Theme.of(context).extension<AppSpacing>()!.gap;
 
     return Scaffold(
@@ -48,20 +48,41 @@ class DashboardScreen extends StatelessWidget{
               ),
             ),
             SizedBox(height: gap),
-            _StockSummaryCard(label: 'Total stock value', value: stockValue),
-            SizedBox(height: gap),
-            _StockSummaryCard(
-              label: 'Low-stock products',
-              value: lowStockCount.toString(),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final availableWidth = constraints.maxWidth;
+                final cardWidth = availableWidth >= 600
+                    ? ((availableWidth - 2 * gap) / 3).floorToDouble()
+                    : availableWidth;
+
+                final cards = [
+                  _StockSummaryCard(
+                    label: 'Total stock value',
+                    value: stockValue,
+                  ),
+                  _StockSummaryCard(
+                    label: 'Low-stock products',
+                    value: lowStockCount.toString(),
+                  ),
+                  _StockSummaryCard(
+                    label: "Today's movements",
+                    value: todaysMovementCount.toString(),
+                  ),
+                ];
+
+                return Wrap(
+                  spacing: gap,
+                  runSpacing: gap,
+                  children: [
+                    for (final card in cards)
+                      SizedBox(width: cardWidth, child: card),
+                  ],
+                );
+              },
             ),
-            SizedBox(height: gap),
-            _StockSummaryCard(
-              label: "Today's movements",
-              value: todaysMovementCount.toString(),
-            )
           ],
-        )
-      )
+        ),
+      ),
     );
   }
 }
