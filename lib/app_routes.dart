@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'Screens/ProductsScreen.dart';
+import 'Screens/ReportScreen.dart';
 import 'Screens/dashboard_screen.dart';
 import 'Screens/stock_movements_screen.dart';
 import 'resources/sample_stock_data.dart';
@@ -11,6 +12,7 @@ abstract final class AppRoutes {
   static const products = '/products';
   static const stockMovements = '/stock-movements';
   static const settings = '/settings';
+  static const reports = '/reports';
 
   static final pages = <String, WidgetBuilder>{
     dashboard: (_) => const DashboardScreen(
@@ -26,5 +28,6 @@ abstract final class AppRoutes {
       initialMovements: createSampleStockMovements(),
     ),
     settings: (_) => const SettingsScreen(),
+    reports: (_) => const ReportScreen(),
   };
 }

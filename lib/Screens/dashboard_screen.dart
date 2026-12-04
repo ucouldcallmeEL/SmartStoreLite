@@ -109,6 +109,13 @@ class DashboardScreen extends StatelessWidget{
                   icon: const Icon(Icons.swap_horiz),
                   label: const Text('Stock Movements'),
                 ),
+                FilledButton.tonalIcon(onPressed: () => Navigator.pushNamed<void>(
+                  context,
+                  AppRoutes.reports
+                  ),
+                  icon: const Icon(Icons.bar_chart_outlined),
+                  label: const Text('Reports'),
+                ),
               ],
             )
           ],
