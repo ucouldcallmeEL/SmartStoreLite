@@ -4,19 +4,19 @@ import 'package:smart_store_lite/settings_screen.dart';
 import 'package:smart_store_lite/theme/app_theme.dart';
 import 'theme/theme_provider.dart';
 
+import 'package:smart_store_lite/Screens/ProductsScreen.dart';
 
 void main() {
   runApp(
     ChangeNotifierProvider(
       create: (_) => ThemeProvider()..loadTheme(),
-      child: const MyApp()
-    )
+      child: const MyApp(),
+    ),
   );
 }
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
-
 
   // This widget is the root of your application.
   @override
@@ -28,7 +28,7 @@ class MyApp extends StatelessWidget {
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: themeProvider.themeMode,
-      home: const SettingsScreen(),
+      home: const MyHomePage(title: 'title'),
     );
   }
 }
@@ -106,6 +106,24 @@ class _MyHomePageState extends State<MyHomePage> {
             Text(
               '$_counter',
               style: Theme.of(context).textTheme.headlineMedium,
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => Productsscreen()),
+                );
+              },
+              child: Text("Products"),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => SettingsScreen()),
+                );
+              },
+              child: Text("Settings"),
             ),
           ],
         ),
