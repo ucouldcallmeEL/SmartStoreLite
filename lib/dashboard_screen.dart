@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'app_theme.dart';
-
+import 'package:smart_store_lite/theme/app_spacing.dart';
 
 enum DashboardSyncStatus{
   online('Online', Icons.cloud_done_outlined),
@@ -31,8 +30,8 @@ class DashboardScreen extends StatelessWidget{
   final DashboardSyncStatus syncStatus;
 
   @override
-  Widget build(BuildContext context) {
-    final gap = Theme.of(context).extension<AppSpacing>()!.gap;
+  Widget build(BuildContext context){
+    final gap = Theme.of(context).extension<AppSpacing>()!.medium;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Dashboard')),
@@ -97,7 +96,7 @@ class _StockSummaryCard extends StatelessWidget{
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final gap = theme.extension<AppSpacing>()!.gap;
+    final gap = theme.extension<AppSpacing>()!.medium;
 
     return Card(
       child: Padding(
