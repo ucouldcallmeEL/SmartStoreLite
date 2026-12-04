@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'Screens/dashboard_screen.dart';
 import 'app_routes.dart';
+import 'splash_screen.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_provider.dart';
 
@@ -27,12 +27,8 @@ class MyApp extends StatelessWidget {
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: themeProvider.themeMode,
-      home: const DashboardScreen(
-        stockValue: 'EGP 12,450.00',
-        lowStockCount: 4,
-        todaysMovementCount: 3,
-        syncStatus: DashboardSyncStatus.changesWaiting,
-      ),
+      title: 'SmartStore Lite',
+      home: const SplashScreen(),
       routes: AppRoutes.pages,
     );
   }
