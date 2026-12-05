@@ -64,8 +64,9 @@ class _AuthScreenState extends State<AuthScreen> {
                   FilledButton(
                     onPressed: () {
                       if (_page == AuthPage.signIn) {
-                        Navigator.of(context)
-                            .pushReplacementNamed(AppRoutes.dashboard);
+                        Navigator.of(
+                          context,
+                        ).pushReplacementNamed(AppRoutes.dashboard);
                         return;
                       }
                       ScaffoldMessenger.of(context).showSnackBar(

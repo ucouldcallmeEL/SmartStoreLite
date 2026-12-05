@@ -149,7 +149,7 @@ class _StockMovementsScreenState extends State<StockMovementsScreen> {
     final availableStock = source == null ? null : _stockAt(source);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Stock Movements')),
+      appBar: AppBar(title: const Text('Stock Movements'), elevation: 10.0),
       body: SafeArea(
         child: Form(
           key: _formKey,
@@ -182,7 +182,8 @@ class _StockMovementsScreenState extends State<StockMovementsScreen> {
                         label: 'Adjustment direction',
                         selection: _increaseStock,
                         choices: const [true, false],
-                        display: (increase) => increase ? 'Increase' : 'Decrease',
+                        display: (increase) =>
+                            increase ? 'Increase' : 'Decrease',
                         onSelected: (increase) => _increaseStock = increase,
                       ),
                     ],
@@ -203,7 +204,8 @@ class _StockMovementsScreenState extends State<StockMovementsScreen> {
                         selection: _transferDestination,
                         choices: widget.locations,
                         display: (location) => location,
-                        onSelected: (location) => _transferDestination = location,
+                        onSelected: (location) =>
+                            _transferDestination = location,
                         validator: (location) => validateTransferDestination(
                           location,
                           source: _location,
@@ -238,7 +240,9 @@ class _StockMovementsScreenState extends State<StockMovementsScreen> {
                       const Text('No movements for this product.'),
                     for (final movement in history)
                       ListTile(
-                        title: Text('${movement.type.label} · ${movement.quantity}'),
+                        title: Text(
+                          '${movement.type.label} · ${movement.quantity}',
+                        ),
                         subtitle: Text(
                           '${movement.locationLabel} · '
                           '${dateFormat.formatShortDate(movement.date)}',

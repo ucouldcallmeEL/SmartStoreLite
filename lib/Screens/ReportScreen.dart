@@ -41,16 +41,20 @@ class _ReportScreenState extends State<ReportScreen> {
       onPickRange: _pickRange,
       onLocationChanged: (l) => setState(() => _location = l),
     );
-    final categoryCard =
-        _CategoryValueCard(values: sampleCategoryValues(location: _location));
-    final topMoversCard =
-        _TopMoversCard(stats: sampleTopMovers(_range, location: _location));
+    final categoryCard = _CategoryValueCard(
+      values: sampleCategoryValues(location: _location),
+    );
+    final topMoversCard = _TopMoversCard(
+      stats: sampleTopMovers(_range, location: _location),
+    );
     final historyCard = _MovementHistoryCard(
-        history: sampleMovementHistory(_range, location: _location));
+      history: sampleMovementHistory(_range, location: _location),
+    );
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Reports'),
+        elevation: 10.0,
         actions: [
           IconButton(
             tooltip: 'Export CSV',
@@ -275,11 +279,15 @@ class _TopMoversCard extends StatelessWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(s.product,
-                              style: theme.textTheme.bodyMedium),
+                          child: Text(
+                            s.product,
+                            style: theme.textTheme.bodyMedium,
+                          ),
                         ),
-                        Text('${s.quantityOut} out',
-                            style: theme.textTheme.labelLarge),
+                        Text(
+                          '${s.quantityOut} out',
+                          style: theme.textTheme.labelLarge,
+                        ),
                       ],
                     ),
                     SizedBox(height: spacing.small / 2),

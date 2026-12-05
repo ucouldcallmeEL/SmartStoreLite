@@ -15,7 +15,7 @@ class ProductDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(product.name)),
+      appBar: AppBar(title: Text('Product Details'), elevation: 10.0),
       body: ProductDetailsForm(
         key: ValueKey(product.barcode),
         product: product,

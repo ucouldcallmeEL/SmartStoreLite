@@ -3,7 +3,7 @@ import 'package:smart_store_lite/app_routes.dart';
 
 import 'package:smart_store_lite/theme/app_spacing.dart';
 
-enum DashboardSyncStatus{
+enum DashboardSyncStatus {
   online('Online', Icons.cloud_done_outlined),
   offline('Offline', Icons.cloud_off_outlined),
   changesWaiting('Changes waiting', Icons.cloud_upload_outlined);
@@ -12,11 +12,9 @@ enum DashboardSyncStatus{
 
   final String label;
   final IconData icon;
-
 }
 
-
-class DashboardScreen extends StatelessWidget{
+class DashboardScreen extends StatelessWidget {
   const DashboardScreen({
     super.key,
     required this.stockValue,
@@ -31,12 +29,13 @@ class DashboardScreen extends StatelessWidget{
   final DashboardSyncStatus syncStatus;
 
   @override
-  Widget build(BuildContext context){
+  Widget build(BuildContext context) {
     final gap = Theme.of(context).extension<AppSpacing>()!.medium;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Dashboard'),
+        elevation: 10.0,
         actions: [
           IconButton(
             tooltip: 'Settings',
@@ -95,29 +94,28 @@ class DashboardScreen extends StatelessWidget{
               spacing: gap,
               runSpacing: gap,
               children: [
-                FilledButton.tonalIcon(onPressed: () => Navigator.pushNamed<void>(
-                  context,
-                  AppRoutes.products
-                  ),
+                FilledButton.tonalIcon(
+                  onPressed: () =>
+                      Navigator.pushNamed<void>(context, AppRoutes.products),
                   icon: const Icon(Icons.inventory_2_outlined),
                   label: const Text('Products'),
                 ),
-                FilledButton.tonalIcon(onPressed: () => Navigator.pushNamed<void>(
-                  context,
-                  AppRoutes.stockMovements
+                FilledButton.tonalIcon(
+                  onPressed: () => Navigator.pushNamed<void>(
+                    context,
+                    AppRoutes.stockMovements,
                   ),
                   icon: const Icon(Icons.swap_horiz),
                   label: const Text('Stock Movements'),
                 ),
-                FilledButton.tonalIcon(onPressed: () => Navigator.pushNamed<void>(
-                  context,
-                  AppRoutes.reports
-                  ),
+                FilledButton.tonalIcon(
+                  onPressed: () =>
+                      Navigator.pushNamed<void>(context, AppRoutes.reports),
                   icon: const Icon(Icons.bar_chart_outlined),
                   label: const Text('Reports'),
                 ),
               ],
-            )
+            ),
           ],
         ),
       ),
@@ -125,12 +123,11 @@ class DashboardScreen extends StatelessWidget{
   }
 }
 
-class _StockSummaryCard extends StatelessWidget{
+class _StockSummaryCard extends StatelessWidget {
   const _StockSummaryCard({required this.label, required this.value});
 
   final String label;
   final String value;
-
 
   @override
   Widget build(BuildContext context) {

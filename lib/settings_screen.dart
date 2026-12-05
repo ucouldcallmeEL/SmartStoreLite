@@ -4,7 +4,6 @@ import 'package:smart_store_lite/theme/app_spacing.dart';
 import 'package:smart_store_lite/theme/theme_provider.dart';
 import 'package:smart_store_lite/profile_screen.dart';
 
-
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
@@ -13,40 +12,33 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-
   @override
-    void initState() {
-      super.initState();
-    }
+  void initState() {
+    super.initState();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          'Settings', 
-          style: Theme.of(context).textTheme.titleMedium,
-          ),
+        title: Text('Settings'),
+        elevation: 10.0,
         actions: [
           IconButton(
             onPressed: () {
               context.read<ThemeProvider>().toggleTheme();
-              }, 
-            icon: 
-              Icon(Theme.of(context).brightness == Brightness.dark
-                ? Icons.sunny
-                : Icons.nightlight_round, 
-              )
+            },
+            icon: Icon(
+              Theme.of(context).brightness == Brightness.dark
+                  ? Icons.sunny
+                  : Icons.nightlight_round,
+            ),
           ),
           TextButton(
-            onPressed: (){
+            onPressed: () {
               //allow the user to toggle language (?)
             },
-            child: Text(
-              'En',
-              style: TextStyle(
-              ),
-            ),
+            child: Text('En', style: TextStyle()),
           ),
           IconButton(
             onPressed: () {
@@ -56,22 +48,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   builder: (BuildContext context) => const ProfileScreen(),
                 ),
               );
-            }, 
-            icon: Icon(
-              Icons.person, 
-            )
+            },
+            icon: Icon(Icons.person),
           ),
         ],
       ),
       body: ListView(
-        padding: EdgeInsets.all(Theme.of(context).extension<AppSpacing>()!.medium),
+        padding: EdgeInsets.all(
+          Theme.of(context).extension<AppSpacing>()!.medium,
+        ),
         children: [
-          Text('Locations:',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
+          Text('Locations:', style: Theme.of(context).textTheme.titleMedium),
           SizedBox(height: Theme.of(context).extension<AppSpacing>()!.small),
           ListTile(
-            leading:Icon(Icons.location_on_outlined),
+            leading: Icon(Icons.location_on_outlined),
             title: const Text('Location 1'),
             subtitle: Text('Cairo'),
             onTap: () {
@@ -79,7 +69,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
           ),
           ListTile(
-            leading:Icon(Icons.location_on_outlined),
+            leading: Icon(Icons.location_on_outlined),
             title: const Text('Location 2'),
             subtitle: Text('Alexandria'),
             onTap: () {
@@ -93,7 +83,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           SizedBox(height: Theme.of(context).extension<AppSpacing>()!.small),
           ListTile(
-            leading:Icon(Icons.shopping_bag),
+            leading: Icon(Icons.shopping_bag),
             title: const Text('Threshold 1'),
             subtitle: Text('10 items'),
             onTap: () {
@@ -107,7 +97,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           ListTile(
-            leading:Icon(Icons.shopping_bag),
+            leading: Icon(Icons.shopping_bag),
             title: const Text('Threshold 1'),
             subtitle: Text('10 items'),
             onTap: () {

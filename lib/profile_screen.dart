@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:smart_store_lite/auth_screen.dart';
 import 'package:smart_store_lite/theme/app_spacing.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -9,25 +10,31 @@ class ProfileScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text('Profile'),
+        elevation: 10.0,
         actions: [
           IconButton(
-            onPressed: (){
-              //handle logout
-            }, 
-            icon: Icon(Icons.logout))
+            onPressed: () {
+              Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute<void>(builder: (_) => const AuthScreen()),
+                (route) => false,
+              );
+            },
+            icon: Icon(Icons.logout),
+          ),
         ],
       ),
       body: SingleChildScrollView(
         child: Padding(
-          padding: EdgeInsets.all(Theme.of(context).extension<AppSpacing>()!.medium),
+          padding: EdgeInsets.all(
+            Theme.of(context).extension<AppSpacing>()!.medium,
+          ),
           child: Column(
             spacing: Theme.of(context).extension<AppSpacing>()!.medium,
             children: [
-              CircleAvatar(
-                radius: 50,
-                child:Icon(Icons.person, size: 45),
+              CircleAvatar(radius: 50, child: Icon(Icons.person, size: 45)),
+              SizedBox(
+                height: Theme.of(context).extension<AppSpacing>()!.medium,
               ),
-              SizedBox(height: Theme.of(context).extension<AppSpacing>()!.medium),
               ListTile(
                 leading: Icon(Icons.person),
                 title: Text('Name'),
@@ -36,22 +43,22 @@ class ProfileScreen extends StatelessWidget {
               ListTile(
                 leading: Icon(Icons.email),
                 title: Text('Email'),
-                subtitle: Text('User Email')
+                subtitle: Text('User Email'),
               ),
               ListTile(
                 leading: Icon(Icons.phone),
                 title: Text('Phone'),
-                subtitle: Text('User Phone Number')
+                subtitle: Text('User Phone Number'),
               ),
               ListTile(
                 leading: Icon(Icons.work),
                 title: Text('Position'),
-                subtitle: Text('Manager/Staff')
+                subtitle: Text('Manager/Staff'),
               ),
-            ]    
+            ],
           ),
         ),
-      )
+      ),
     );
   }
 }
