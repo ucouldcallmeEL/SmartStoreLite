@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:smart_store_lite/Screens/ProductDetailsForm.dart';
-import 'package:smart_store_lite/resources/Product.dart';
+import 'package:smart_store_lite/Screens/product_details_form.dart';
+import 'package:smart_store_lite/resources/product.dart';
 
 class ProductDetailsScreen extends StatelessWidget {
   final Product product;

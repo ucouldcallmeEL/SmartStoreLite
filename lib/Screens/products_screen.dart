@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:smart_store_lite/Screens/FilterAndSortScreen.dart';
-import 'package:smart_store_lite/Screens/ProductDetailsForm.dart';
-import 'package:smart_store_lite/Screens/ProductDetailsScreen.dart';
-import 'package:smart_store_lite/resources/Product.dart';
-import 'package:smart_store_lite/resources/Products.dart';
+import 'package:smart_store_lite/Screens/filter_and_sort_screen.dart';
+import 'package:smart_store_lite/Screens/product_details_form.dart';
+import 'package:smart_store_lite/Screens/product_details_screen.dart';
+import 'package:smart_store_lite/resources/product.dart';
+import 'package:smart_store_lite/resources/products.dart';
 import 'package:smart_store_lite/theme/app_spacing.dart';
 
 class Productsscreen extends StatefulWidget {

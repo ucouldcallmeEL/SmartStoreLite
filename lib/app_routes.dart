@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import 'Screens/ProductsScreen.dart';
-import 'Screens/ReportScreen.dart';
-import 'Screens/dashboard_screen.dart';
+import 'Screens/products_screen.dart';
+import 'Screens/report_screen.dart';
+import 'Screens/dashboard_Screen.dart';
 import 'Screens/stock_movements_screen.dart';
 import 'resources/sample_stock_data.dart';
-import 'settings_screen.dart';
+import 'Screens/settings_Screen.dart';
 
 abstract final class AppRoutes {
   static const dashboard = '/dashboard';

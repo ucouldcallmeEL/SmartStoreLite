@@ -1,4 +1,4 @@
-import 'package:smart_store_lite/resources/Product.dart';
+import 'package:smart_store_lite/resources/product.dart';
 
 class Products {
   static final List<Product> products = [

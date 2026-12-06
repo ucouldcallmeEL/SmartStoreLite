@@ -2,7 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:smart_store_lite/Screens/stock_movements_screen.dart';
 import 'package:smart_store_lite/models/report_models.dart';
-import 'package:smart_store_lite/resources/Products.dart';
+import 'package:smart_store_lite/resources/products.dart';
 import 'package:smart_store_lite/resources/sample_report_data.dart';
 import 'package:smart_store_lite/theme/app_spacing.dart';
 

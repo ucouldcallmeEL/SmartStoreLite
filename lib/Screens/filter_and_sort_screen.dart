@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:smart_store_lite/resources/Products.dart';
+import 'package:smart_store_lite/resources/products.dart';
 import 'package:smart_store_lite/theme/app_spacing.dart';
 
 enum ProductSort { nameAscending, priceLowToHigh, priceHighToLow }

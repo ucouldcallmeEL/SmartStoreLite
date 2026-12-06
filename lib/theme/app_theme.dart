@@ -10,12 +10,7 @@ class AppTheme {
       brightness: Brightness.light,
     ),
     extensions: const [
-    AppSpacing(
-      small: 8,
-      medium: 16,
-      large: 24,
-      extraLarge: 32,
-    ),
+      AppSpacing(small: 8, medium: 16, large: 24, extraLarge: 32),
     ],
   );
 
@@ -27,12 +22,7 @@ class AppTheme {
       brightness: Brightness.dark,
     ),
     extensions: const [
-    AppSpacing(
-      small: 8,
-      medium: 16,
-      large: 24,
-      extraLarge: 32,
-    ),
-  ],
+      AppSpacing(small: 8, medium: 16, large: 24, extraLarge: 32),
+    ],
   );
 }

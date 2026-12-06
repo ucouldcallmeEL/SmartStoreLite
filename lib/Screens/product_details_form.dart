@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:smart_store_lite/resources/Product.dart';
+import 'package:smart_store_lite/resources/product.dart';
 import 'package:smart_store_lite/theme/app_spacing.dart';
-import 'package:smart_store_lite/theme/app_theme.dart';
 
 class ProductDetailsForm extends StatefulWidget {
   final Product product;
@@ -104,19 +103,21 @@ class _ProductDetailsFormState extends State<ProductDetailsForm> {
   @override
   Widget build(BuildContext context) {
     Product product = widget.product;
-    return Column(
-      children: [
-        SizedBox(
-          height: 150,
-          child: product.imageURL.isNotEmpty
-              ? Image.network(product.imageURL, fit: BoxFit.contain)
-              : Icon(Icons.image_not_supported_outlined),
-        ),
-        Expanded(
-          child: _isEditing
+    return SingleChildScrollView(
+      child: Column(
+        children: [
+          SizedBox(
+            height: 150,
+            child: product.imageURL.isNotEmpty
+                ? Image.network(product.imageURL, fit: BoxFit.contain)
+                : Icon(Icons.image_not_supported_outlined),
+          ),
+          _isEditing
               ? Form(
                   key: _formKey,
                   child: ListView(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
                     padding: EdgeInsets.all(
                       Theme.of(context).extension<AppSpacing>()!.medium,
                     ),
@@ -196,6 +197,8 @@ class _ProductDetailsFormState extends State<ProductDetailsForm> {
                   ),
                 )
               : ListView(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
                   padding: EdgeInsets.all(
                     Theme.of(context).extension<AppSpacing>()!.small,
                   ),
@@ -247,8 +250,8 @@ class _ProductDetailsFormState extends State<ProductDetailsForm> {
                     ),
                   ],
                 ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

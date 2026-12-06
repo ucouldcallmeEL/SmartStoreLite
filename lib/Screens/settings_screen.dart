@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:smart_store_lite/theme/app_spacing.dart';
 import 'package:smart_store_lite/theme/theme_provider.dart';
-import 'package:smart_store_lite/profile_screen.dart';
+import 'package:smart_store_lite/Screens/profile_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});

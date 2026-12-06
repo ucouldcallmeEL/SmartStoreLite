@@ -11,21 +11,20 @@ class ThemeProvider extends ChangeNotifier {
 
     final isDark = prefs.getBool('isDarkMode') ?? false;
 
-    _themeMode = isDark? ThemeMode.dark : ThemeMode.light;
+    _themeMode = isDark ? ThemeMode.dark : ThemeMode.light;
 
     notifyListeners();
   }
 
   Future<void> toggleTheme() async {
-    _themeMode = _themeMode == ThemeMode.light? ThemeMode.dark : ThemeMode.light;
+    _themeMode = _themeMode == ThemeMode.light
+        ? ThemeMode.dark
+        : ThemeMode.light;
 
     notifyListeners();
 
     final prefs = await SharedPreferences.getInstance();
 
-    await prefs.setBool(
-      'isDarkMode',
-      _themeMode == ThemeMode.dark,
-    );
+    await prefs.setBool('isDarkMode', _themeMode == ThemeMode.dark);
   }
 }

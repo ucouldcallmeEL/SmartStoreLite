@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'app_routes.dart';
-import 'theme/app_spacing.dart';
+import '../app_routes.dart';
+import '../theme/app_spacing.dart';
 
 enum AuthPage { signIn, register, resetPassword }
 

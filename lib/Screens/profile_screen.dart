@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:smart_store_lite/auth_screen.dart';
+import 'package:smart_store_lite/Screens/auth_screen.dart';
 import 'package:smart_store_lite/theme/app_spacing.dart';
 
 class ProfileScreen extends StatelessWidget {
