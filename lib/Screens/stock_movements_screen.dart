@@ -31,12 +31,12 @@ class StockMovement {
   final String? from;
   final String? to;
 
-  String get locationLabel => switch ((from, to)) {
-    (final String source, final String destination) => '$source → $destination',
-    (final String source, null) => 'From $source',
-    (null, final String destination) => 'To $destination',
-    (null, null) => '',
-  };
+  String get locationLabel {
+    if (from != null && to != null) return '$from → $to';
+    if (from != null) return 'From $from';
+    if (to != null) return 'To $to';
+    return '';
+  }
 }
 
 class StockMovementsScreen extends StatefulWidget {
@@ -58,6 +58,7 @@ class StockMovementsScreen extends StatefulWidget {
 class _StockMovementsScreenState extends State<StockMovementsScreen> {
   final _formKey = GlobalKey<FormState>();
   final _quantityController = TextEditingController();
+  final _quantityFocus = FocusNode();
   late final _movements = [...widget.initialMovements];
 
   late String _product = widget.products.first;
@@ -66,18 +67,22 @@ class _StockMovementsScreenState extends State<StockMovementsScreen> {
   late String _transferDestination = widget.locations.last;
   bool _increaseStock = true;
 
-  String? get _source => switch (_type) {
-    StockMovementType.stockIn => null,
-    StockMovementType.adjustment when _increaseStock => null,
-    _ => _location,
-  };
+  String? get _source {
+    if (_type == StockMovementType.stockIn ||
+        (_type == StockMovementType.adjustment && _increaseStock)) {
+      return null;
+    }
+    return _location;
+  }
 
-  String? get _destination => switch (_type) {
-    StockMovementType.stockOut => null,
-    StockMovementType.adjustment when !_increaseStock => null,
-    StockMovementType.transfer => _transferDestination,
-    _ => _location,
-  };
+  String? get _destination {
+    if (_type == StockMovementType.stockOut ||
+        (_type == StockMovementType.adjustment && !_increaseStock)) {
+      return null;
+    }
+    if (_type == StockMovementType.transfer) return _transferDestination;
+    return _location;
+  }
 
   int _stockAt(String location) {
     var stock = 0;
@@ -103,12 +108,13 @@ class _StockMovementsScreenState extends State<StockMovementsScreen> {
 
     setState(() => _movements.insert(0, movement));
     _quantityController.clear();
-    FocusScope.of(context).unfocus();
+    _quantityFocus.unfocus();
   }
 
   @override
   void dispose() {
     _quantityController.dispose();
+    _quantityFocus.dispose();
     super.dispose();
   }
 
@@ -117,11 +123,13 @@ class _StockMovementsScreenState extends State<StockMovementsScreen> {
     required T selection,
     required List<T> choices,
     required String Function(T) display,
-    required ValueChanged<T> onSelected,
+    required void Function(T) onSelected,
     String? Function(T?)? validator,
   }) {
     return DropdownButtonFormField<T>(
+      key: ValueKey(label),
       initialValue: selection,
+      isExpanded: true,
       decoration: InputDecoration(
         labelText: label,
         border: const OutlineInputBorder(),
@@ -144,115 +152,108 @@ class _StockMovementsScreenState extends State<StockMovementsScreen> {
     final history = _movements.where(
       (movement) => movement.product == _product,
     );
-    final dateFormat = MaterialLocalizations.of(context);
     final source = _source;
     final availableStock = source == null ? null : _stockAt(source);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Stock Movements'), elevation: 10.0),
       body: SafeArea(
-        child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            padding: EdgeInsets.all(gap),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 560),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _dropdown(
-                      label: 'Product',
-                      selection: _product,
-                      choices: widget.products,
-                      display: (product) => product,
-                      onSelected: (product) => _product = product,
-                    ),
+        child: ListView(
+          padding: EdgeInsets.all(gap),
+          children: [
+            Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _dropdown(
+                    label: 'Product',
+                    selection: _product,
+                    choices: widget.products,
+                    display: (product) => product,
+                    onSelected: (product) => _product = product,
+                  ),
+                  SizedBox(height: gap),
+                  _dropdown(
+                    label: 'Movement type',
+                    selection: _type,
+                    choices: StockMovementType.values,
+                    display: (type) => type.label,
+                    onSelected: (type) => _type = type,
+                  ),
+                  if (_type == StockMovementType.adjustment) ...[
                     SizedBox(height: gap),
                     _dropdown(
-                      label: 'Movement type',
-                      selection: _type,
-                      choices: StockMovementType.values,
-                      display: (type) => type.label,
-                      onSelected: (type) => _type = type,
+                      label: 'Adjustment direction',
+                      selection: _increaseStock,
+                      choices: const [true, false],
+                      display: (increase) => increase ? 'Increase' : 'Decrease',
+                      onSelected: (increase) => _increaseStock = increase,
                     ),
-                    if (_type == StockMovementType.adjustment) ...[
-                      SizedBox(height: gap),
-                      _dropdown(
-                        label: 'Adjustment direction',
-                        selection: _increaseStock,
-                        choices: const [true, false],
-                        display: (increase) =>
-                            increase ? 'Increase' : 'Decrease',
-                        onSelected: (increase) => _increaseStock = increase,
-                      ),
-                    ],
+                  ],
+                  SizedBox(height: gap),
+                  _dropdown(
+                    label: _type == StockMovementType.transfer
+                        ? 'Source location'
+                        : 'Location',
+                    selection: _location,
+                    choices: widget.locations,
+                    display: (location) => location,
+                    onSelected: (location) => _location = location,
+                  ),
+                  if (_type == StockMovementType.transfer) ...[
                     SizedBox(height: gap),
                     _dropdown(
-                      label: _type == StockMovementType.transfer
-                          ? 'Source location'
-                          : 'Location',
-                      selection: _location,
+                      label: 'Destination location',
+                      selection: _transferDestination,
                       choices: widget.locations,
                       display: (location) => location,
-                      onSelected: (location) => _location = location,
-                    ),
-                    if (_type == StockMovementType.transfer) ...[
-                      SizedBox(height: gap),
-                      _dropdown(
-                        label: 'Destination location',
-                        selection: _transferDestination,
-                        choices: widget.locations,
-                        display: (location) => location,
-                        onSelected: (location) =>
-                            _transferDestination = location,
-                        validator: (location) => validateTransferDestination(
-                          location,
-                          source: _location,
-                        ),
-                      ),
-                    ],
-                    SizedBox(height: gap),
-                    TextFormField(
-                      controller: _quantityController,
-                      decoration: InputDecoration(
-                        labelText: 'Quantity',
-                        helperText: source == null
-                            ? null
-                            : 'Available at $source: $availableStock',
-                        border: const OutlineInputBorder(),
-                      ),
-                      keyboardType: TextInputType.number,
-                      validator: (input) => validateMovementQuantity(
-                        input,
-                        sourceLocation: source,
-                        availableStock: availableStock,
+                      onSelected: (location) => _transferDestination = location,
+                      validator: (location) => validateTransferDestination(
+                        location,
+                        source: _location,
                       ),
                     ),
-                    SizedBox(height: gap),
-                    FilledButton(
-                      onPressed: _recordMovement,
-                      child: const Text('Record movement'),
-                    ),
-                    SizedBox(height: gap),
-                    Text('Movement history', style: theme.textTheme.titleLarge),
-                    if (history.isEmpty)
-                      const Text('No movements for this product.'),
-                    for (final movement in history)
-                      ListTile(
-                        title: Text(
-                          '${movement.type.label} · ${movement.quantity}',
-                        ),
-                        subtitle: Text(
-                          '${movement.locationLabel} · '
-                          '${dateFormat.formatShortDate(movement.date)}',
-                        ),
-                      ),
                   ],
-                ),
+                  SizedBox(height: gap),
+                  TextFormField(
+                    controller: _quantityController,
+                    focusNode: _quantityFocus,
+                    decoration: InputDecoration(
+                      labelText: 'Quantity',
+                      helperText: source == null
+                          ? null
+                          : 'Available at $source: $availableStock',
+                      border: const OutlineInputBorder(),
+                    ),
+                    keyboardType: TextInputType.number,
+                    validator: (input) => validateMovementQuantity(
+                      input,
+                      sourceLocation: source,
+                      availableStock: availableStock,
+                    ),
+                  ),
+                  SizedBox(height: gap),
+                  ElevatedButton(
+                    onPressed: _recordMovement,
+                    child: const Text('Record movement'),
+                  ),
+                ],
               ),
             ),
-          ),
+            SizedBox(height: gap),
+            Text('Movement history', style: theme.textTheme.titleLarge),
+            if (history.isEmpty) const Text('No movements for this product.'),
+            for (final movement in history)
+              ListTile(
+                title: Text('${movement.type.label} · ${movement.quantity}'),
+                subtitle: Text(
+                  '${movement.locationLabel} · '
+                  '${movement.date.day}/${movement.date.month}/'
+                  '${movement.date.year}',
+                ),
+              ),
+          ],
         ),
       ),
     );
