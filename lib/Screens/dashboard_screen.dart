@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:smart_store_lite/app_routes.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:smart_store_lite/theme/app_spacing.dart';
 
@@ -39,8 +39,7 @@ class DashboardScreen extends StatelessWidget {
         actions: [
           IconButton(
             tooltip: 'Settings',
-            onPressed: () =>
-                Navigator.pushNamed<void>(context, AppRoutes.settings),
+            onPressed: () => context.go('/dashboard/settings'),
             icon: const Icon(Icons.settings_outlined),
           ),
         ],
@@ -94,25 +93,17 @@ class DashboardScreen extends StatelessWidget {
               spacing: gap,
               runSpacing: gap,
               children: [
-                FilledButton.tonalIcon(
-                  onPressed: () =>
-                      Navigator.pushNamed<void>(context, AppRoutes.products),
-                  icon: const Icon(Icons.inventory_2_outlined),
-                  label: const Text('Products'),
+                ElevatedButton(
+                  onPressed: () => context.go('/dashboard/products'),
+                  child: const Text('Products'),
                 ),
-                FilledButton.tonalIcon(
-                  onPressed: () => Navigator.pushNamed<void>(
-                    context,
-                    AppRoutes.stockMovements,
-                  ),
-                  icon: const Icon(Icons.swap_horiz),
-                  label: const Text('Stock Movements'),
+                ElevatedButton(
+                  onPressed: () => context.go('/dashboard/stock-movements'),
+                  child: const Text('Stock Movements'),
                 ),
-                FilledButton.tonalIcon(
-                  onPressed: () =>
-                      Navigator.pushNamed<void>(context, AppRoutes.reports),
-                  icon: const Icon(Icons.bar_chart_outlined),
-                  label: const Text('Reports'),
+                ElevatedButton(
+                  onPressed: () => context.go('/dashboard/reports'),
+                  child: const Text('Reports'),
                 ),
               ],
             ),

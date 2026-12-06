@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
-import '../app_routes.dart';
 import '../theme/app_spacing.dart';
 
 enum AuthPage { signIn, register, resetPassword }
@@ -64,9 +64,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   FilledButton(
                     onPressed: () {
                       if (_page == AuthPage.signIn) {
-                        Navigator.of(
-                          context,
-                        ).pushReplacementNamed(AppRoutes.dashboard);
+                        context.go('/dashboard');
                         return;
                       }
                       ScaffoldMessenger.of(context).showSnackBar(

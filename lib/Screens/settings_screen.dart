@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:smart_store_lite/theme/app_spacing.dart';
 import 'package:smart_store_lite/theme/theme_provider.dart';
-import 'package:smart_store_lite/Screens/profile_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -41,14 +41,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Text('En', style: TextStyle()),
           ),
           IconButton(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (BuildContext context) => const ProfileScreen(),
-                ),
-              );
-            },
+            onPressed: () => context.go('/dashboard/settings/profile'),
             icon: Icon(Icons.person),
           ),
         ],

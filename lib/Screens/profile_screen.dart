@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:smart_store_lite/Screens/auth_screen.dart';
+import 'package:go_router/go_router.dart';
 import 'package:smart_store_lite/theme/app_spacing.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -13,12 +13,7 @@ class ProfileScreen extends StatelessWidget {
         elevation: 10.0,
         actions: [
           IconButton(
-            onPressed: () {
-              Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute<void>(builder: (_) => const AuthScreen()),
-                (route) => false,
-              );
-            },
+            onPressed: () => context.go('/sign-in'),
             icon: Icon(Icons.logout),
           ),
         ],
