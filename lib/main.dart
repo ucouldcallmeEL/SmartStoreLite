@@ -5,7 +5,13 @@ import 'app_routes.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_provider.dart';
 
-void main() {
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform,);
+
   runApp(
     ChangeNotifierProvider(
       create: (_) => ThemeProvider()..loadTheme(),
