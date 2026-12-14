@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_store_lite/theme/app_spacing.dart';
@@ -13,7 +14,18 @@ class ProfileScreen extends StatelessWidget {
         elevation: 10.0,
         actions: [
           IconButton(
-            onPressed: () => context.go('/sign-in'),
+            onPressed: () async {
+              try {
+                await FirebaseAuth.instance.signOut();
+                if (!context.mounted) return;
+                context.go('/sign-in');
+              } on FirebaseAuthException {
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Sign-out failed. Try again.')),
+                );
+              }
+            },
             icon: Icon(Icons.logout),
           ),
         ],
