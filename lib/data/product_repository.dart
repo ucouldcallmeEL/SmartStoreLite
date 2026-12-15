@@ -43,15 +43,25 @@ class ProductRepository {
     final id = product.id ?? _newProductId();
     final fields = product.toMap();
     fields['id'] = id;
+    final operationId = _newSyncOperationId();
 
     await _db.transaction((tx) async {
       final existing = await tx.query(
         'products',
-        columns: ['server_version'],
+        columns: ['server_version', 'low_stock_threshold'],
         where: 'id = ?',
         whereArgs: [id],
         limit: 1,
       );
+
+      final serverVersion = existing.isEmpty
+          ? 0
+          : existing.single['server_version'] as int;
+
+      fields['low_stock_threshold'] = existing.isEmpty
+          ? 0
+          : existing.single['low_stock_threshold'] as int;
+
       if (existing.isEmpty) {
         await tx.insert('products', fields);
       } else {
@@ -63,10 +73,11 @@ class ProductRepository {
         'entity_type': 'product',
         'entity_id': id,
         'operation': 'upsert',
-        'payload_json': jsonEncode(fields),
-        'base_version': existing.isEmpty
-            ? null
-            : existing.single['server_version'] as int,
+        'payload_json': jsonEncode({
+          ...fields,
+          '_sync_operation_id': operationId,
+        }),
+        'base_version': serverVersion == 0 ? null : serverVersion,
         'queued_at_utc_ms': DateTime.now().millisecondsSinceEpoch,
       }, conflictAlgorithm: ConflictAlgorithm.replace);
     });
@@ -92,9 +103,33 @@ class ProductRepository {
     return Product.fromMap(fields, stock: stock);
   }
 
-  String _newProductId() {
+  String _newProductId() => 'product-${_newRandomToken()}';
+
+  String _newSyncOperationId() => _newRandomToken();
+
+  String _newRandomToken() {
     final random = Random();
     final bytes = List<int>.generate(16, (_) => random.nextInt(256));
-    return 'product-${base64UrlEncode(bytes)}';
+    return base64UrlEncode(bytes).replaceAll('=', '');
+  }
+
+  Future<List<String>> getCategories() async {
+    final rows = await _db.rawQuery('''
+    SELECT DISTINCT TRIM(category) AS category
+    FROM products
+    WHERE category IS NOT NULL AND TRIM(category) <> ''
+    ORDER BY category COLLATE NOCASE
+  ''');
+    return rows.map((row) => row['category'] as String).toList()..sort();
+  }
+
+  Future<List<String>> getLocations() async {
+    final rows = await _db.query(
+      'locations',
+      columns: ['name'],
+      orderBy: 'name COLLATE NOCASE',
+    );
+
+    return rows.map((row) => row['name'] as String).toList()..sort();
   }
 }

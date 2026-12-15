@@ -1,11 +1,16 @@
+import 'dart:async';
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:smart_store_lite/Screens/filter_and_sort_screen.dart';
+import 'package:smart_store_lite/data/api_cache_repository.dart';
+import 'package:smart_store_lite/data/db_helper.dart';
 import 'package:smart_store_lite/data/demo_inventory.dart';
 import 'package:smart_store_lite/data/product_repository.dart';
+import 'package:smart_store_lite/data/product_sync_service.dart';
 import 'package:smart_store_lite/widgets/product_details_form.dart';
 import 'package:smart_store_lite/Screens/product_details_screen.dart';
 import 'package:smart_store_lite/data/models/product.dart';
-// import 'package:smart_store_lite/resources/products.dart';
 import 'package:smart_store_lite/theme/app_spacing.dart';
 import 'package:smart_store_lite/widgets/product_image.dart';
 
@@ -18,7 +23,9 @@ class Productsscreen extends StatefulWidget {
   State<Productsscreen> createState() => _ProductsscreenState();
 }
 
-class _ProductsscreenState extends State<Productsscreen> {
+class _ProductsscreenState extends State<Productsscreen>
+    with WidgetsBindingObserver {
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
   List<Product> _products = [];
   bool _isLoading = true;
   String? _loadError;
@@ -29,19 +36,46 @@ class _ProductsscreenState extends State<Productsscreen> {
   ProductSort _selectedSort = ProductSort.nameAscending;
   Product? _selectedProduct;
   List<Product> _filteredProducts = [];
-  late final OpenFoodFactsApi _api = OpenFoodFactsApi();
+  late final OpenFoodFactsApi _api = OpenFoodFactsApi(
+    cache: ApiCacheRepository(DBHelper.shared.database),
+  );
   ProductRepository? _repository;
+  ProductSyncService? _syncService;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _connectivitySubscription = Connectivity().onConnectivityChanged.listen((
+      results,
+    ) {
+      if (results.any((result) => result != ConnectivityResult.none)) {
+        unawaited(_syncAndRefresh());
+      }
+    });
     _loadProducts();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_syncAndRefresh());
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    final subscription = _connectivitySubscription;
+    if (subscription != null) unawaited(subscription.cancel());
+    super.dispose();
   }
 
   Future<void> _loadProducts() async {
     try {
       final db = await openInventoryDatabase();
       final repository = ProductRepository(db);
+      _syncService = ProductSyncService(db);
       final products = await repository.getAllProductsWithStock();
 
       if (!mounted) return;
@@ -51,6 +85,7 @@ class _ProductsscreenState extends State<Productsscreen> {
         _isLoading = false;
       });
       _filterProducts();
+      unawaited(_syncAndRefresh());
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -71,24 +106,37 @@ class _ProductsscreenState extends State<Productsscreen> {
   }
 
   Future<void> _openFilterAndSort() async {
-    final selection = await showModalBottomSheet<FilterOptions>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => FilterAndSortScreen(
-        initialSelection: FilterOptions(
-          category: _selectedCategory,
-          location: _selectedLocation,
-          sort: _selectedSort,
+    if (_repository == null) return;
+    try {
+      final cats = await _repository!.getCategories();
+      final locs = await _repository!.getLocations();
+      if (!mounted) return;
+      final selection = await showModalBottomSheet<FilterOptions>(
+        context: context,
+        isScrollControlled: true,
+        builder: (_) => FilterAndSortScreen(
+          initialSelection: FilterOptions(
+            category: _selectedCategory,
+            location: _selectedLocation,
+            sort: _selectedSort,
+          ),
+          categories: cats,
+          locations: locs,
         ),
-      ),
-    );
+      );
 
-    if (!mounted || selection == null) return;
+      if (!mounted || selection == null) return;
 
-    _selectedCategory = selection.category;
-    _selectedLocation = selection.location;
-    _selectedSort = selection.sort;
-    _filterProducts();
+      _selectedCategory = selection.category;
+      _selectedLocation = selection.location;
+      _selectedSort = selection.sort;
+      _filterProducts();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not load filter options: $error')),
+      );
+    }
   }
 
   void _filterProducts() {
@@ -155,6 +203,7 @@ class _ProductsscreenState extends State<Productsscreen> {
     _products[index] = saved;
     _selectedProduct = saved;
     _filterProducts();
+    unawaited(_syncAndRefresh());
   }
 
   Future<void> _addProduct(Product product) async {
@@ -166,6 +215,58 @@ class _ProductsscreenState extends State<Productsscreen> {
 
     _products.add(saved);
     _filterProducts();
+    unawaited(_syncAndRefresh());
+  }
+
+  Future<void> _syncAndRefresh() async {
+    if (_syncService == null || _repository == null) return;
+
+    try {
+      final summary = await _syncService!.sync();
+      final freshProducts = await _repository!.getAllProductsWithStock();
+      if (!mounted) return;
+
+      setState(() {
+        _products = freshProducts;
+        final selectedId = _selectedProduct?.id;
+        if (selectedId != null) {
+          // _selectedProduct = freshProducts.firstWhere(
+          //   (p) => p.id == selectedId,
+          // );
+          for (var product in freshProducts) {
+            if (product.id == selectedId) {
+              _selectedProduct = product;
+              break;
+            }
+          }
+        }
+      });
+      _filterProducts();
+
+      if (summary.conflicts > 0) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Some products have sync conflicts. Your local changes are preserved.',
+            ),
+          ),
+        );
+      }
+    } on FirebaseException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Saved locally; cloud sync is pending (${error.code}).',
+          ),
+        ),
+      );
+    } on FormatException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Product sync data is invalid: $error')),
+      );
+    }
   }
 
   @override

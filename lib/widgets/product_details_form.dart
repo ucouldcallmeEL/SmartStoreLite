@@ -166,7 +166,7 @@ class _ProductDetailsFormState extends State<ProductDetailsForm> {
         context,
       ).showSnackBar(SnackBar(content: Text('Could not save product: $error')));
     } finally {
-      setState(() => _isSaving = false);
+      if (mounted) setState(() => _isSaving = false);
     }
   }
 
@@ -279,7 +279,7 @@ class _ProductDetailsFormState extends State<ProductDetailsForm> {
                           'Stock by location',
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
-                        for (var entry in product!.stock.entries)
+                        for (var entry in product.stock.entries)
                           Text('${entry.key} : ${entry.value}'),
                       ],
                       SizedBox(
@@ -391,8 +391,8 @@ class Validators {
 
   static String? validatePrice(String? value) {
     final price = double.tryParse(value?.trim() ?? '');
-    if (price == null || price <= 0) {
-      return 'Enter a price greater than zero';
+    if (price == null || (price * 100).round() <= 0) {
+      return 'Enter a price of at least 0.01';
     }
     return null;
   }

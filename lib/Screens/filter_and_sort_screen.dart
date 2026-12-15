@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:smart_store_lite/resources/products.dart';
 import 'package:smart_store_lite/theme/app_spacing.dart';
 
 enum ProductSort { nameAscending, priceLowToHigh, priceHighToLow }
@@ -17,7 +16,15 @@ class FilterOptions {
 
 class FilterAndSortScreen extends StatefulWidget {
   final FilterOptions initialSelection;
-  const FilterAndSortScreen({super.key, required this.initialSelection});
+  final List<String> categories;
+  final List<String> locations;
+
+  FilterAndSortScreen({
+    super.key,
+    required this.initialSelection,
+    required this.categories,
+    required this.locations,
+  });
 
   @override
   State<FilterAndSortScreen> createState() => _FilterAndSortScreenState();
@@ -36,8 +43,8 @@ class _FilterAndSortScreenState extends State<FilterAndSortScreen> {
     _selectedCategory = widget.initialSelection.category;
     _selectedLocation = widget.initialSelection.location;
     _selectedSort = widget.initialSelection.sort;
-    _categories = Products.getCategories().toList()..sort();
-    _locations = Products.getLocations().toList()..sort();
+    _categories = widget.categories;
+    _locations = widget.locations;
   }
 
   @override
