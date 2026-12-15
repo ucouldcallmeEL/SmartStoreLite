@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:smart_store_lite/Screens/filter_and_sort_screen.dart';
-import 'package:smart_store_lite/Screens/product_details_form.dart';
+import 'package:smart_store_lite/widgets/product_details_form.dart';
 import 'package:smart_store_lite/Screens/product_details_screen.dart';
-import 'package:smart_store_lite/resources/product.dart';
+import 'package:smart_store_lite/data/models/product.dart';
 import 'package:smart_store_lite/resources/products.dart';
 import 'package:smart_store_lite/theme/app_spacing.dart';
+import 'package:smart_store_lite/widgets/prouct_image.dart';
+
+import '../data/services/open_food_facts_api.dart';
 
 class Productsscreen extends StatefulWidget {
   const Productsscreen({super.key});
@@ -23,6 +26,7 @@ class _ProductsscreenState extends State<Productsscreen> {
   ProductSort _selectedSort = ProductSort.nameAscending;
   Product? _selectedProduct;
   List<Product> _filteredProducts = [];
+  late final OpenFoodFactsApi _api = OpenFoodFactsApi();
 
   @override
   void initState() {
@@ -101,8 +105,9 @@ class _ProductsscreenState extends State<Productsscreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => ProductDetailsScreen(
+        builder: (_) => ProductDetailsScreen.edit(
           product: product,
+          api: _api,
           onSave: (updatedProduct) => _updateProduct(product, updatedProduct),
         ),
       ),
@@ -115,6 +120,11 @@ class _ProductsscreenState extends State<Productsscreen> {
 
     Products.products[index] = updatedProduct;
     _selectedProduct = updatedProduct;
+    _filterProducts();
+  }
+
+  void _addProduct(Product product) {
+    Products.products.add(product);
     _filterProducts();
   }
 
@@ -132,9 +142,7 @@ class _ProductsscreenState extends State<Productsscreen> {
                   ? p.stock.values.fold<int>(0, (total, q) => total + q)
                   : p.stock[_selectedLocation];
               return ListTile(
-                leading: p.imageURL.isNotEmpty
-                    ? Image.network(p.imageURL)
-                    : Icon(Icons.image_not_supported_outlined),
+                leading: ProductImage(imageUrl: p.imageURL, size: 60),
                 title: Text(p.name),
                 subtitle: Text(
                   'Brand: ${p.brand}, Category: ${p.category}, Quantity: $quantity',
@@ -170,6 +178,17 @@ class _ProductsscreenState extends State<Productsscreen> {
             onPressed: () => _toggleShowSearchBar(),
             icon: _showSearchBar ? Icon(Icons.close) : Icon(Icons.search),
           ),
+          if (!_showSearchBar)
+            IconButton(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) =>
+                      ProductDetailsScreen.add(onSave: _addProduct, api: _api),
+                ),
+              ),
+              icon: Icon(Icons.add),
+            ),
         ],
         elevation: 10.0,
       ),
@@ -188,6 +207,7 @@ class _ProductsscreenState extends State<Productsscreen> {
                       ? const Center(child: Text('Select a product'))
                       : ProductDetailsForm(
                           product: _selectedProduct!,
+                          api: _api,
                           onSave: (updatedProduct) =>
                               _updateProduct(_selectedProduct!, updatedProduct),
                         ),

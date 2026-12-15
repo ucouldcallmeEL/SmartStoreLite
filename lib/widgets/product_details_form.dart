@@ -1,14 +1,22 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:smart_store_lite/resources/product.dart';
+import 'package:smart_store_lite/common/dio/app_exception.dart';
+import 'package:smart_store_lite/data/models/api_product.dart';
+import 'package:smart_store_lite/data/models/product.dart';
+import 'package:smart_store_lite/data/services/open_food_facts_api.dart';
 import 'package:smart_store_lite/theme/app_spacing.dart';
 
+import 'prouct_image.dart';
+
 class ProductDetailsForm extends StatefulWidget {
-  final Product product;
+  final Product? product;
+  final OpenFoodFactsApi? api;
   final void Function(Product) onSave;
 
   const ProductDetailsForm({
     super.key,
     required this.product,
+    required this.api,
     required this.onSave,
   });
 
@@ -28,10 +36,14 @@ class _ProductDetailsFormState extends State<ProductDetailsForm> {
   Map<String, TextEditingController> _stockControllers = {};
 
   bool _isEditing = false;
+  bool _isFetching = false;
+  late final OpenFoodFactsApi _api;
 
   @override
   void initState() {
     super.initState();
+    _api = widget.api ?? OpenFoodFactsApi();
+    _isEditing = widget.product == null;
     _loadProduct();
   }
 
@@ -39,12 +51,28 @@ class _ProductDetailsFormState extends State<ProductDetailsForm> {
   void didUpdateWidget(ProductDetailsForm oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.product != widget.product) {
+      _isEditing = widget.product == null;
       _loadProduct();
     }
   }
 
   void _loadProduct() {
+    for (final controller in _stockControllers.values) {
+      controller.dispose();
+    }
+    _stockControllers = {};
+
     final product = widget.product;
+
+    if (product == null) {
+      _nameController.clear();
+      _brandController.clear();
+      _imageUrlController.clear();
+      _categoryController.clear();
+      _barcodeController.clear();
+      _priceController.clear();
+      return;
+    }
 
     _nameController.text = product.name;
     _brandController.text = product.brand;
@@ -53,25 +81,83 @@ class _ProductDetailsFormState extends State<ProductDetailsForm> {
     _barcodeController.text = product.barcode;
     _priceController.text = product.price.toString();
 
-    for (final controller in _stockControllers.values) {
-      controller.dispose();
-    }
-
     _stockControllers = {
       for (final entry in product.stock.entries)
         entry.key: TextEditingController(text: entry.value.toString()),
     };
   }
 
+  Future<void> _fetchByBarcode() async {
+    final barcode = _barcodeController.text.trim();
+    if (barcode.isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Enter a barcode first.')));
+      return;
+    }
+
+    setState(() {
+      _isFetching = true;
+    });
+
+    try {
+      final ApiProduct? result = await _api.fetchByBarcode(barcode);
+
+      if (!mounted) return;
+
+      if (result == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Product not found. Enter details manually or recheck barcode.',
+            ),
+          ),
+        );
+        return;
+      }
+
+      setState(() {
+        if (result.name != null) _nameController.text = result.name!;
+        if (result.brand != null) _brandController.text = result.brand!;
+        if (result.imageURL != null)
+          _imageUrlController.text = result.imageURL!;
+        if (result.category != null)
+          _categoryController.text = result.category!;
+        _barcodeController.text = result.barcode;
+      });
+    } on AppException catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.message)));
+    } on DioException {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('An unkown error occured, try again later.'),
+        ),
+      );
+      return;
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isFetching = false;
+        });
+      }
+    }
+  }
+
   void _save() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     final updatedProduct = Product(
+      _barcodeController.text.trim(),
       _nameController.text.trim(),
       _brandController.text.trim(),
       _imageUrlController.text.trim(),
       _categoryController.text.trim(),
-      _barcodeController.text.trim(),
       double.parse(_priceController.text.trim()),
       {
         for (final entry in _stockControllers.entries)
@@ -79,9 +165,11 @@ class _ProductDetailsFormState extends State<ProductDetailsForm> {
       },
     );
     widget.onSave(updatedProduct);
-    setState(() {
-      _isEditing = false;
-    });
+    if (mounted && widget.product != null) {
+      setState(() {
+        _isEditing = false;
+      });
+    }
   }
 
   @override
@@ -102,17 +190,20 @@ class _ProductDetailsFormState extends State<ProductDetailsForm> {
 
   @override
   Widget build(BuildContext context) {
-    Product product = widget.product;
+    Product? product = widget.product;
+    final isAdding = product == null;
     return SingleChildScrollView(
       child: Column(
         children: [
           SizedBox(
             height: 150,
-            child: product.imageURL.isNotEmpty
-                ? Image.network(product.imageURL, fit: BoxFit.contain)
-                : Icon(Icons.image_not_supported_outlined),
+            child: ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _imageUrlController,
+              builder: (context, value, _) =>
+                  ProductImage(imageUrl: value.text, fit: BoxFit.contain),
+            ),
           ),
-          _isEditing
+          _isEditing || isAdding
               ? Form(
                   key: _formKey,
                   child: ListView(
@@ -138,10 +229,39 @@ class _ProductDetailsFormState extends State<ProductDetailsForm> {
                         validator: (value) =>
                             Validators.validateCategory(value),
                       ),
-                      TextFormField(
-                        controller: _barcodeController,
-                        decoration: InputDecoration(label: Text('Barcode')),
-                        validator: (value) => Validators.validateBarcode(value),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextFormField(
+                              controller: _barcodeController,
+                              decoration: InputDecoration(
+                                label: Text('Barcode'),
+                              ),
+                              validator: (value) =>
+                                  Validators.validateBarcode(value),
+                            ),
+                          ),
+                          SizedBox(
+                            width: Theme.of(
+                              context,
+                            ).extension<AppSpacing>()!.small,
+                          ),
+                          IconButton(
+                            onPressed: _isFetching ? null : _fetchByBarcode,
+                            icon: _isFetching
+                                ? SizedBox(
+                                    height: Theme.of(
+                                      context,
+                                    ).extension<AppSpacing>()!.medium,
+
+                                    width: Theme.of(
+                                      context,
+                                    ).extension<AppSpacing>()!.medium,
+                                    child: CircularProgressIndicator(),
+                                  )
+                                : Icon(Icons.search),
+                          ),
+                        ],
                       ),
                       TextFormField(
                         controller: _imageUrlController,
@@ -160,10 +280,11 @@ class _ProductDetailsFormState extends State<ProductDetailsForm> {
                           context,
                         ).extension<AppSpacing>()!.medium,
                       ),
-                      Text(
-                        'Stock by location',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
+                      if (!isAdding)
+                        Text(
+                          'Stock by location',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
                       for (final entry in _stockControllers.entries)
                         TextFormField(
                           controller: entry.value,
@@ -186,6 +307,10 @@ class _ProductDetailsFormState extends State<ProductDetailsForm> {
                       ElevatedButton(onPressed: _save, child: Text('Save')),
                       TextButton(
                         onPressed: () {
+                          if (widget.product == null) {
+                            Navigator.pop(context);
+                            return;
+                          }
                           setState(() {
                             _isEditing = false;
                           });
@@ -275,8 +400,8 @@ class Validators {
 
   static String? validatePrice(String? value) {
     final price = double.tryParse(value?.trim() ?? '');
-    if (price == null || price < 0) {
-      return 'Enter a valid non-negative price';
+    if (price == null || price <= 0) {
+      return 'Enter a price greater than zero';
     }
     return null;
   }
