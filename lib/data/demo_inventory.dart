@@ -33,6 +33,7 @@ Future<void> _seedEmptyCatalog(Database db) async {
           tx,
           locationName.toLowerCase(),
           locationName,
+          'Address for $locationName',
         );
       }
 
