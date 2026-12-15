@@ -8,10 +8,9 @@ import 'Screens/dashboard_screen.dart';
 import 'Screens/products_screen.dart';
 import 'Screens/profile_screen.dart';
 import 'Screens/report_screen.dart';
-import 'Screens/settings_screen.dart';
+import 'Screens/settings_route.dart';
 import 'Screens/splash_screen.dart';
 import 'Screens/stock_movements_screen.dart';
-import 'resources/sample_stock_data.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'data/dashboard_repository.dart';
 import 'data/demo_inventory.dart';
@@ -60,7 +59,7 @@ final GoRouter appRouter = GoRouter(
         ),
         GoRoute(
           path: 'settings',
-          builder: (context, state) => const SettingsScreen(),
+          builder: (context, state) => const SettingsRoute(),
           routes: [
             GoRoute(
               path: 'profile',

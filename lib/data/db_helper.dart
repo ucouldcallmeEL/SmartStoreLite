@@ -33,10 +33,20 @@ class DBHelper {
             await db.execute(statement);
           }
         },
-        onUpgrade: (db, oldVersion, newVersion) {
-          throw UnsupportedError(
-            'No database migration from version $oldVersion to $newVersion.',
-          );
+        onUpgrade: (db, oldVersion, newVersion) async {
+          if (oldVersion < 3) {
+            // Drop child tables before the tables they reference.
+            await db.execute('DROP TABLE IF EXISTS stock_movements');
+            await db.execute('DROP TABLE IF EXISTS pending_changes');
+            await db.execute('DROP TABLE IF EXISTS api_cache');
+            await db.execute('DROP TABLE IF EXISTS products');
+            await db.execute('DROP TABLE IF EXISTS locations');
+            await db.execute('DROP TABLE IF EXISTS users');
+
+            for (final statement in DatabaseSchema.createStatements) {
+              await db.execute(statement);
+            }
+          }
         },
       );
     } catch (_) {

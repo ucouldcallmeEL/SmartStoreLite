@@ -24,8 +24,8 @@ Future<void> _seedEmptyCatalog(Database db) async {
       'id': demoInventoryUserId,
       'role': 'Staff',
     }, conflictAlgorithm: ConflictAlgorithm.ignore);
-    final store = await _findOrCreateLocation(tx, 'store', 'Store');
-    final warehouse = await _findOrCreateLocation(tx, 'warehouse', 'Warehouse');
+    final store = await _findOrCreateLocation(tx, 'store1', 'Store', '123 Main St');
+    final warehouse = await _findOrCreateLocation(tx, 'warehouse1', 'Warehouse', '456 Oak Ave');
     final openedAt = DateTime.now().millisecondsSinceEpoch;
 
     final demoProducts = [
@@ -74,6 +74,7 @@ Future<String> _findOrCreateLocation(
   Transaction tx,
   String id,
   String name,
+  String address,
 ) async {
   final existing = await tx.rawQuery(
     'SELECT id FROM locations WHERE id = ? OR name = ? '
@@ -82,6 +83,9 @@ Future<String> _findOrCreateLocation(
   );
   if (existing.isNotEmpty) return existing.single['id'] as String;
 
-  await tx.insert('locations', {'id': id, 'name': name});
+  await tx.insert('locations', {'id': id, 
+  'name': name,
+  'address': address,
+  'server_version': 0,});
   return id;
 }

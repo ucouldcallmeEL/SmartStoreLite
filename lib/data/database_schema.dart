@@ -1,5 +1,5 @@
 abstract final class DatabaseSchema {
-  static const version = 1;
+  static const version = 3;
 
   static const createStatements = <String>[
     '''
@@ -12,7 +12,9 @@ abstract final class DatabaseSchema {
     '''
     CREATE TABLE locations (
       id TEXT NOT NULL PRIMARY KEY,
-      name TEXT NOT NULL UNIQUE
+      name TEXT NOT NULL,
+      address TEXT NOT NULL,
+      server_version INTEGER NOT NULL DEFAULT 0 CHECK (server_version >= 0)
     )
     ''',
     '''
