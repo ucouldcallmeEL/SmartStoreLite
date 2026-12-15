@@ -3,21 +3,21 @@ import 'package:smart_store_lite/common/dio/app_exception.dart';
 
 class ErrorMappingInterceptor extends Interceptor {
   @override
-  void onError(DioException error, ErrorInterceptorHandler handler) {
-    if (error.error is AppException) {
-      handler.next(error);
+  void onError(DioException err, ErrorInterceptorHandler handler) {
+    if (err.error is AppException) {
+      handler.next(err);
       return;
     }
-    final appError = mapDioError(error);
+    final appError = mapDioError(err);
 
     handler.reject(
       DioException(
-        requestOptions: error.requestOptions,
-        response: error.response,
-        type: error.type,
+        requestOptions: err.requestOptions,
+        response: err.response,
+        type: err.type,
         error: appError,
         message: appError.message,
-        stackTrace: error.stackTrace,
+        stackTrace: err.stackTrace,
       ),
       true,
     );

@@ -5,6 +5,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:sqflite_sqlcipher/sqflite.dart';
 
+import '../resources/Products.dart';
 import 'db_helper.dart';
 
 const demoInventoryUserId = 'starter-staff';
@@ -17,55 +18,99 @@ Future<Database> openInventoryDatabase() async {
 
 Future<void> _seedEmptyCatalog(Database db) async {
   await db.transaction((tx) async {
-    final products = await tx.query('products', columns: ['id'], limit: 1);
-    if (products.isNotEmpty) return;
-
     await tx.insert('users', {
       'id': demoInventoryUserId,
       'role': 'Staff',
     }, conflictAlgorithm: ConflictAlgorithm.ignore);
-    final store = await _findOrCreateLocation(tx, 'store', 'Store');
-    final warehouse = await _findOrCreateLocation(tx, 'warehouse', 'Warehouse');
     final openedAt = DateTime.now().millisecondsSinceEpoch;
 
-    final demoProducts = [
-      (
-        id: 'milk',
-        name: 'Milk',
-        barcode: '6000000000004',
-        price: 2950,
-        quantity: 20,
-        locationId: store,
-      ),
-      (
-        id: 'rice',
-        name: 'Rice',
-        barcode: '6000000000011',
-        price: 4500,
-        quantity: 4,
-        locationId: warehouse,
-      ),
-    ];
+    for (final product in Products.products) {
+      final locationIds = <String, String>{};
+      for (final locationName in product.stock.keys) {
+        locationIds[locationName] = await _findOrCreateLocation(
+          tx,
+          locationName.toLowerCase(),
+          locationName,
+        );
+      }
 
-    // Temporary opening balances for development, with no pending uploads.
-    for (final product in demoProducts) {
+      final existing = await tx.query(
+        'products',
+        columns: ['id'],
+        where: 'barcode = ?',
+        whereArgs: [product.barcode],
+        limit: 1,
+      );
+      if (existing.isNotEmpty) continue;
+
+      final productId = 'product-${product.barcode}';
+
       await tx.insert('products', {
-        'id': product.id,
-        'name': product.name,
+        'id': productId,
         'barcode': product.barcode,
-        'price_piastres': product.price,
-        'low_stock_threshold': 5,
+        'name': product.name,
+        'brand': product.brand,
+        'category': product.category,
+        'image_url': product.imageURL.trim().isEmpty
+            ? null
+            : product.imageURL.trim(),
+        'price_piastres': (product.price * 100).round(),
       });
-      await tx.insert('stock_movements', {
-        'id': 'starter-opening-${product.id}',
-        'product_id': product.id,
-        'type': 'stock_in',
-        'to_location_id': product.locationId,
-        'quantity': product.quantity,
-        'user_id': demoInventoryUserId,
-        'occurred_at_utc_ms': openedAt,
-        'sync_status': 'synced',
-      });
+
+      for (final entry in product.stock.entries) {
+        if (entry.value <= 0) continue;
+
+        final locationId = locationIds[entry.key]!;
+        await tx.insert('stock_movements', {
+          'id': 'opening-${product.barcode}-$locationId',
+          'product_id': productId,
+          'type': 'stock_in',
+          'to_location_id': locationId,
+          'quantity': entry.value,
+          'user_id': demoInventoryUserId,
+          'occurred_at_utc_ms': openedAt,
+          'sync_status': 'synced',
+        });
+
+        // final demoProducts = [
+        //   (
+        //     id: 'milk',
+        //     name: 'Milk',
+        //     barcode: '6000000000004',
+        //     price: 2950,
+        //     quantity: 20,
+        //     locationId: store,
+        //   ),
+        //   (
+        //     id: 'rice',
+        //     name: 'Rice',
+        //     barcode: '6000000000011',
+        //     price: 4500,
+        //     quantity: 4,
+        //     locationId: warehouse,
+        //   ),
+        // ];
+
+        // // Temporary opening balances for development, with no pending uploads.
+        // for (final product in demoProducts) {
+        //   await tx.insert('products', {
+        //     'id': product.id,
+        //     'name': product.name,
+        //     'barcode': product.barcode,
+        //     'price_piastres': product.price,
+        //     'low_stock_threshold': 5,
+        //   });
+        //   await tx.insert('stock_movements', {
+        //     'id': 'starter-opening-${product.id}',
+        //     'product_id': product.id,
+        //     'type': 'stock_in',
+        //     'to_location_id': product.locationId,
+        //     'quantity': product.quantity,
+        //     'user_id': demoInventoryUserId,
+        //     'occurred_at_utc_ms': openedAt,
+        //     'sync_status': 'synced',
+        //   });
+      }
     }
   });
 }

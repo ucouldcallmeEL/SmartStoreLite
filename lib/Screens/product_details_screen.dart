@@ -6,7 +6,7 @@ import 'package:smart_store_lite/data/services/open_food_facts_api.dart';
 class ProductDetailsScreen extends StatelessWidget {
   final Product? product;
   final OpenFoodFactsApi api;
-  final void Function(Product) onSave;
+  final Future<void> Function(Product) onSave;
   final String title;
 
   const ProductDetailsScreen.add({
@@ -33,9 +33,9 @@ class ProductDetailsScreen extends StatelessWidget {
         key: ValueKey(product?.barcode ?? 'newProduct'),
         product: product,
         api: api,
-        onSave: (updatedProduct) {
-          onSave(updatedProduct);
-          Navigator.pop(context);
+        onSave: (updatedProduct) async {
+          await onSave(updatedProduct);
+          if (context.mounted) Navigator.pop(context);
         },
       ),
     );

@@ -23,7 +23,7 @@ class ProductImage extends StatelessWidget {
       fit: fit,
       loadingBuilder: (context, child, loadingProgress) {
         if (loadingProgress == null) return child;
-        return Center(child: CircularProgressIndicator());
+        return SizedBox(child: CircularProgressIndicator());
       },
       errorBuilder: (context, error, stackTrace) {
         return SizedBox(

@@ -6,12 +6,12 @@ import 'package:smart_store_lite/data/models/product.dart';
 import 'package:smart_store_lite/data/services/open_food_facts_api.dart';
 import 'package:smart_store_lite/theme/app_spacing.dart';
 
-import 'prouct_image.dart';
+import 'product_image.dart';
 
 class ProductDetailsForm extends StatefulWidget {
   final Product? product;
   final OpenFoodFactsApi? api;
-  final void Function(Product) onSave;
+  final Future<void> Function(Product) onSave;
 
   const ProductDetailsForm({
     super.key,
@@ -33,10 +33,10 @@ class _ProductDetailsFormState extends State<ProductDetailsForm> {
   final _categoryController = TextEditingController();
   final _barcodeController = TextEditingController();
   final _priceController = TextEditingController();
-  Map<String, TextEditingController> _stockControllers = {};
 
   bool _isEditing = false;
   bool _isFetching = false;
+  bool _isSaving = false;
   late final OpenFoodFactsApi _api;
 
   @override
@@ -57,11 +57,6 @@ class _ProductDetailsFormState extends State<ProductDetailsForm> {
   }
 
   void _loadProduct() {
-    for (final controller in _stockControllers.values) {
-      controller.dispose();
-    }
-    _stockControllers = {};
-
     final product = widget.product;
 
     if (product == null) {
@@ -80,11 +75,6 @@ class _ProductDetailsFormState extends State<ProductDetailsForm> {
     _categoryController.text = product.category;
     _barcodeController.text = product.barcode;
     _priceController.text = product.price.toString();
-
-    _stockControllers = {
-      for (final entry in product.stock.entries)
-        entry.key: TextEditingController(text: entry.value.toString()),
-    };
   }
 
   Future<void> _fetchByBarcode() async {
@@ -149,8 +139,8 @@ class _ProductDetailsFormState extends State<ProductDetailsForm> {
     }
   }
 
-  void _save() {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+  Future<void> _save() async {
+    if (_isSaving || (!(_formKey.currentState?.validate() ?? false))) return;
 
     final updatedProduct = Product(
       _barcodeController.text.trim(),
@@ -159,16 +149,24 @@ class _ProductDetailsFormState extends State<ProductDetailsForm> {
       _imageUrlController.text.trim(),
       _categoryController.text.trim(),
       double.parse(_priceController.text.trim()),
-      {
-        for (final entry in _stockControllers.entries)
-          entry.key: int.parse(entry.value.text.trim()),
-      },
+      widget.product?.stock ?? const <String, int>{},
+      id: widget.product?.id,
     );
-    widget.onSave(updatedProduct);
-    if (mounted && widget.product != null) {
-      setState(() {
-        _isEditing = false;
-      });
+    setState(() => _isSaving = true);
+    try {
+      await widget.onSave(updatedProduct);
+      if (mounted && widget.product != null) {
+        setState(() {
+          _isEditing = false;
+        });
+      }
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Could not save product: $error')));
+    } finally {
+      setState(() => _isSaving = false);
     }
   }
 
@@ -180,10 +178,6 @@ class _ProductDetailsFormState extends State<ProductDetailsForm> {
     _categoryController.dispose();
     _barcodeController.dispose();
     _priceController.dispose();
-
-    for (final controller in _stockControllers.values) {
-      controller.dispose();
-    }
 
     super.dispose();
   }
@@ -280,42 +274,39 @@ class _ProductDetailsFormState extends State<ProductDetailsForm> {
                           context,
                         ).extension<AppSpacing>()!.medium,
                       ),
-                      if (!isAdding)
+                      if (product != null) ...[
                         Text(
                           'Stock by location',
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
-                      for (final entry in _stockControllers.entries)
-                        TextFormField(
-                          controller: entry.value,
-                          keyboardType: TextInputType.number,
-                          decoration: InputDecoration(labelText: entry.key),
-                          validator: (value) {
-                            final quantity = int.tryParse(value?.trim() ?? '');
-                            if (quantity == null || quantity < 0) {
-                              return 'Enter a whole number of 0 or more';
-                            }
-                            return null;
-                          },
-                        ),
+                        for (var entry in product!.stock.entries)
+                          Text('${entry.key} : ${entry.value}'),
+                      ],
                       SizedBox(
                         height: Theme.of(
                           context,
                         ).extension<AppSpacing>()!.medium,
                       ),
 
-                      ElevatedButton(onPressed: _save, child: Text('Save')),
+                      ElevatedButton(
+                        onPressed: _isSaving ? null : _save,
+                        child: _isSaving
+                            ? CircularProgressIndicator()
+                            : Text('Save'),
+                      ),
                       TextButton(
-                        onPressed: () {
-                          if (widget.product == null) {
-                            Navigator.pop(context);
-                            return;
-                          }
-                          setState(() {
-                            _isEditing = false;
-                          });
-                          _loadProduct();
-                        },
+                        onPressed: _isSaving
+                            ? null
+                            : () {
+                                if (widget.product == null) {
+                                  Navigator.pop(context);
+                                  return;
+                                }
+                                setState(() {
+                                  _isEditing = false;
+                                });
+                                _loadProduct();
+                              },
                         child: const Text('Cancel'),
                       ),
                     ],

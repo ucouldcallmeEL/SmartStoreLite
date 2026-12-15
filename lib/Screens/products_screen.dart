@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:smart_store_lite/Screens/filter_and_sort_screen.dart';
+import 'package:smart_store_lite/data/demo_inventory.dart';
+import 'package:smart_store_lite/data/product_repository.dart';
 import 'package:smart_store_lite/widgets/product_details_form.dart';
 import 'package:smart_store_lite/Screens/product_details_screen.dart';
 import 'package:smart_store_lite/data/models/product.dart';
-import 'package:smart_store_lite/resources/products.dart';
+// import 'package:smart_store_lite/resources/products.dart';
 import 'package:smart_store_lite/theme/app_spacing.dart';
-import 'package:smart_store_lite/widgets/prouct_image.dart';
+import 'package:smart_store_lite/widgets/product_image.dart';
 
 import '../data/services/open_food_facts_api.dart';
 
@@ -17,9 +19,10 @@ class Productsscreen extends StatefulWidget {
 }
 
 class _ProductsscreenState extends State<Productsscreen> {
+  List<Product> _products = [];
+  bool _isLoading = true;
+  String? _loadError;
   bool _showSearchBar = false;
-  // final TextEditingController _searchBarController = TextEditingController();
-  // final _searchBarKey = GlobalKey<EditableTextState>();
   String _searchQuery = '';
   String? _selectedCategory;
   String? _selectedLocation;
@@ -27,14 +30,34 @@ class _ProductsscreenState extends State<Productsscreen> {
   Product? _selectedProduct;
   List<Product> _filteredProducts = [];
   late final OpenFoodFactsApi _api = OpenFoodFactsApi();
+  ProductRepository? _repository;
 
   @override
   void initState() {
     super.initState();
-    _filteredProducts = Products.products;
-    _filteredProducts.sort(
-      (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
-    );
+    _loadProducts();
+  }
+
+  Future<void> _loadProducts() async {
+    try {
+      final db = await openInventoryDatabase();
+      final repository = ProductRepository(db);
+      final products = await repository.getAllProductsWithStock();
+
+      if (!mounted) return;
+      setState(() {
+        _repository = repository;
+        _products = products;
+        _isLoading = false;
+      });
+      _filterProducts();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loadError = 'Could not load products: $error';
+        _isLoading = false;
+      });
+    }
   }
 
   void _toggleShowSearchBar() {
@@ -70,7 +93,7 @@ class _ProductsscreenState extends State<Productsscreen> {
 
   void _filterProducts() {
     List<Product> result = [];
-    for (var p in Products.products) {
+    for (var p in _products) {
       final nameMatch =
           _searchQuery.isEmpty ||
           p.name.toLowerCase().contains(_searchQuery.toLowerCase());
@@ -114,17 +137,34 @@ class _ProductsscreenState extends State<Productsscreen> {
     );
   }
 
-  void _updateProduct(Product oldProduct, Product updatedProduct) {
-    final index = Products.products.indexOf(oldProduct);
-    if (index == -1) return;
+  Future<void> _updateProduct(
+    Product oldProduct,
+    Product updatedProduct,
+  ) async {
+    if (_repository == null) throw StateError('Products are not loaded.');
 
-    Products.products[index] = updatedProduct;
-    _selectedProduct = updatedProduct;
+    final saved = await _repository!.saveProduct(updatedProduct);
+
+    if (!mounted) return;
+
+    final index = _products.indexWhere(
+      (product) => product.barcode == oldProduct.barcode,
+    );
+    if (index == -1) throw StateError('This product is no longer in the list.');
+
+    _products[index] = saved;
+    _selectedProduct = saved;
     _filterProducts();
   }
 
-  void _addProduct(Product product) {
-    Products.products.add(product);
+  Future<void> _addProduct(Product product) async {
+    if (_repository == null) throw StateError('Products are not loaded.');
+
+    final saved = await _repository!.saveProduct(product);
+
+    if (!mounted) return;
+
+    _products.add(saved);
     _filterProducts();
   }
 
@@ -197,7 +237,11 @@ class _ProductsscreenState extends State<Productsscreen> {
         child: Text("Filter | Sort"),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      body: isWide
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : _loadError != null
+          ? Center(child: Text(_loadError!))
+          : isWide
           ? Row(
               spacing: Theme.of(context).extension<AppSpacing>()!.medium,
               children: [

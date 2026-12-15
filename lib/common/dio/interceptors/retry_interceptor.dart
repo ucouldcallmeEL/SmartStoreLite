@@ -14,12 +14,12 @@ class RetryInterceptor extends Interceptor {
   static const _retryCountKey = 'retry_count';
 
   @override
-  void onError(DioException error, ErrorInterceptorHandler handler) async {
-    final request = error.requestOptions;
+  void onError(DioException err, ErrorInterceptorHandler handler) async {
+    final request = err.requestOptions;
     final retryCount = request.extra[_retryCountKey] as int? ?? 0;
 
-    if (!_shouldRetry(error, retryCount)) {
-      handler.next(error);
+    if (!_shouldRetry(err, retryCount)) {
+      handler.next(err);
       return;
     }
 
