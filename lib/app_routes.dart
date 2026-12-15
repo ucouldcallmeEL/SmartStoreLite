@@ -17,6 +17,8 @@ import 'data/demo_inventory.dart';
 import 'data/stock_inventory.dart';
 import 'view_models/dashboard_view_model.dart';
 import 'view_models/stock_movements_view_model.dart';
+import 'data/reports_repository.dart';
+import 'view_models/reports_view_model.dart';
 
 final GoRouter appRouter = GoRouter(
   redirect: (context, state) async {
@@ -55,7 +57,12 @@ final GoRouter appRouter = GoRouter(
         ),
         GoRoute(
           path: 'reports',
-          builder: (context, state) => const ReportScreen(),
+          builder: (context, state) => ChangeNotifierProvider(
+            create: (_) => ReportsViewModel(
+              openInventoryDatabase().then(ReportsRepository.new),
+            ),
+            child: const ReportScreen(),
+          ),
         ),
         GoRoute(
           path: 'settings',

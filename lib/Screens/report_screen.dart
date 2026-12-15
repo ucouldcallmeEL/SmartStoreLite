@@ -1,10 +1,13 @@
+import 'dart:io';
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:smart_store_lite/Screens/stock_movements_screen.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:smart_store_lite/models/report_models.dart';
-import 'package:smart_store_lite/resources/products.dart';
-import 'package:smart_store_lite/resources/sample_report_data.dart';
 import 'package:smart_store_lite/theme/app_spacing.dart';
+import 'package:smart_store_lite/view_models/reports_view_model.dart';
 
 class ReportScreen extends StatefulWidget {
   const ReportScreen({super.key});
@@ -14,41 +17,77 @@ class ReportScreen extends StatefulWidget {
 }
 
 class _ReportScreenState extends State<ReportScreen> {
-  DateTimeRange _range = DateTimeRange(
-    start: DateTime.now().subtract(const Duration(days: 30)),
-    end: DateTime.now(),
-  );
-  String? _location; // null = all locations
-
-  Future<void> _pickRange() async {
+  Future<void> _pickRange(ReportsViewModel viewModel) async {
     final picked = await showDateRangePicker(
       context: context,
       firstDate: DateTime(2020),
       lastDate: DateTime.now(),
-      initialDateRange: _range,
+      initialDateRange: viewModel.range,
     );
-    if (picked != null) setState(() => _range = picked);
+    if (picked != null) viewModel.setRange(picked);
+  }
+
+  bool _exporting = false;
+
+  Future<void> _exportCsv(ReportsViewModel viewModel) async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _exporting = true);
+    try {
+      final movements = await viewModel.history;
+      if (movements.isEmpty) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Nothing to export in this range.')),
+        );
+        return;
+      }
+
+      final csv = await viewModel.buildCsv();
+      final folder = await getTemporaryDirectory();
+      final file = File('${folder.path}/${viewModel.csvFileName}');
+      await file.writeAsString(csv);
+
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path, mimeType: 'text/csv')],
+          subject: 'Stock movements',
+        ),
+      );
+    } catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Could not export CSV: $error')),
+      );
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final gap = Theme.of(context).extension<AppSpacing>()!.medium;
 
-    final filterBar = _ReportFilterBar(
-      range: _range,
-      location: _location,
-      locations: Products.getLocations().toList(),
-      onPickRange: _pickRange,
-      onLocationChanged: (l) => setState(() => _location = l),
+    final viewModel = context.watch<ReportsViewModel>();
+
+    final filterBar = _Loaded<List<String>>(
+      future: viewModel.locations,
+      builder: (locations) => _ReportFilterBar(
+        range: viewModel.range,
+        location: viewModel.location,
+        locations: locations,
+        onPickRange: () => _pickRange(viewModel),
+        onLocationChanged: viewModel.setLocation,
+      ),
     );
-    final categoryCard = _CategoryValueCard(
-      values: sampleCategoryValues(location: _location),
+    final categoryCard = _Loaded<List<CategoryValue>>(
+      future: viewModel.categoryValues,
+      builder: (values) => _CategoryValueCard(values: values),
     );
-    final topMoversCard = _TopMoversCard(
-      stats: sampleTopMovers(_range, location: _location),
+    final topMoversCard = _Loaded<List<ProductMovementStat>>(
+      future: viewModel.topMovers,
+      builder: (stats) => _TopMoversCard(stats: stats),
     );
-    final historyCard = _MovementHistoryCard(
-      history: sampleMovementHistory(_range, location: _location),
+    final historyCard = _Loaded<List<ReportMovement>>(
+      future: viewModel.history,
+      builder: (history) => _MovementHistoryCard(history: history),
     );
 
     return Scaffold(
@@ -58,10 +97,13 @@ class _ReportScreenState extends State<ReportScreen> {
         actions: [
           IconButton(
             tooltip: 'Export CSV',
-            icon: const Icon(Icons.download_outlined),
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('CSV export coming soon')),
-            ),
+            icon: _exporting
+                ? const SizedBox.square(
+                    dimension: 24,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.download_outlined),
+            onPressed: _exporting ? null : () => _exportCsv(viewModel),
           ),
         ],
       ),
@@ -305,7 +347,7 @@ class _TopMoversCard extends StatelessWidget {
 class _MovementHistoryCard extends StatelessWidget {
   const _MovementHistoryCard({required this.history});
 
-  final List<StockMovement> history;
+  final List<ReportMovement> history;
 
   @override
   Widget build(BuildContext context) {
@@ -332,6 +374,32 @@ class _MovementHistoryCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _Loaded<T> extends StatelessWidget {
+  const _Loaded({required this.future, required this.builder});
+
+  final Future<T> future;
+  final Widget Function(T data) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<T>(
+      future: future,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Text('Could not load: ${snapshot.error}');
+        }
+        if (!snapshot.hasData) {
+          return const Padding(
+            padding: EdgeInsets.all(16),
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+        return builder(snapshot.requireData);
+      },
     );
   }
 }
