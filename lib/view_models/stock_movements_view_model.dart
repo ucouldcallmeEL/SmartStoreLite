@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 
 import '../data/stock_movement_repository.dart';
+import '../data/sync/sync_worker.dart';
 import '../models/stock_movement_type.dart';
 
 typedef _MovementDraft = ({
@@ -144,6 +145,7 @@ class StockMovementsViewModel extends ChangeNotifier {
         userId: userId,
         occurredAt: submission.time,
       );
+      SyncWorker.shared.requestSync();
       if (!_disposed) {
         _submission = null;
         _refreshHistory();

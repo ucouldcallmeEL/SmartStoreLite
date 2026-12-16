@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'app_routes.dart';
+import 'data/sync/sync_worker.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_provider.dart';
 
@@ -11,6 +12,7 @@ import 'firebase_options.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform,);
+  SyncWorker.shared.start();
 
   runApp(
     ChangeNotifierProvider(

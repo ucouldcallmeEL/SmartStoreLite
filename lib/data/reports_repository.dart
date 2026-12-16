@@ -3,7 +3,6 @@ import '../models/report_models.dart';
 import 'package:flutter/material.dart' show DateTimeRange;
 import '../models/stock_movement_type.dart';
 
-
 class ReportsRepository {
   ReportsRepository(this._db);
   final DatabaseExecutor _db;
@@ -63,7 +62,6 @@ class ReportsRepository {
         .toList();
   }
 
-
   Future<List<ProductMovementStat>> topMovers(
     DateTimeRange range, {
     String? location,
@@ -105,8 +103,9 @@ class ReportsRepository {
     DateTimeRange range, {
     String? location,
   }) async {
-    final locationFilter =
-        location == null ? '' : 'AND (src.name = ? OR dst.name = ?)';
+    final locationFilter = location == null
+        ? ''
+        : 'AND (src.name = ? OR dst.name = ?)';
     final rows = await _db.rawQuery(
       '''
       SELECT

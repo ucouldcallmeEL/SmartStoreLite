@@ -7,7 +7,7 @@ import 'package:smart_store_lite/data/api_cache_repository.dart';
 import 'package:smart_store_lite/data/db_helper.dart';
 import 'package:smart_store_lite/data/demo_inventory.dart';
 import 'package:smart_store_lite/data/product_repository.dart';
-import 'package:smart_store_lite/data/product_sync_service.dart';
+import 'package:smart_store_lite/data/sync/sync_worker.dart';
 import 'package:smart_store_lite/widgets/product_details_form.dart';
 import 'package:smart_store_lite/Screens/product_details_screen.dart';
 import 'package:smart_store_lite/data/models/product.dart';
@@ -40,7 +40,6 @@ class _ProductsscreenState extends State<Productsscreen>
     cache: ApiCacheRepository(DBHelper.shared.database),
   );
   ProductRepository? _repository;
-  ProductSyncService? _syncService;
 
   @override
   void initState() {
@@ -75,7 +74,6 @@ class _ProductsscreenState extends State<Productsscreen>
     try {
       final db = await openInventoryDatabase();
       final repository = ProductRepository(db);
-      _syncService = ProductSyncService(db);
       final products = await repository.getAllProductsWithStock();
 
       if (!mounted) return;
@@ -219,10 +217,14 @@ class _ProductsscreenState extends State<Productsscreen>
   }
 
   Future<void> _syncAndRefresh() async {
-    if (_syncService == null || _repository == null) return;
+    if (_repository == null) return;
 
     try {
-      final summary = await _syncService!.sync();
+      final worker = SyncWorker.shared;
+      await worker.syncNow();
+      final syncError = worker.lastError;
+      if (syncError != null) throw syncError;
+
       final freshProducts = await _repository!.getAllProductsWithStock();
       if (!mounted) return;
 
@@ -243,11 +245,11 @@ class _ProductsscreenState extends State<Productsscreen>
       });
       _filterProducts();
 
-      if (summary.conflicts > 0) {
+      if (worker.lastConflicts > 0) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-              'Some products have sync conflicts. Your local changes are preserved.',
+              'Some changes have sync conflicts. Your local changes are preserved.',
             ),
           ),
         );
