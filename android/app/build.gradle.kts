@@ -21,6 +21,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
 
+    kotlinOptions {
+        jvmTarget = JavaVersion.VERSION_11.toString()
+    }
+
     defaultConfig {
         applicationId = "com.example.smart_store_lite"
         minSdk = flutter.minSdkVersion
@@ -44,4 +48,9 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
+    }
 }
